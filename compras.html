@@ -43,8 +43,10 @@ const SEM=[['3 atrás',-21],['Retrasada',-14],['Passada',-7],['Esta',0]].map(([r
 const n2=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7),uni=u=>u.toLowerCase();
-let ped={};try{ped=JSON.parse(localStorage.getItem('aval-ped'))||{}}catch(e){}
-const salva=()=>{try{localStorage.setItem('aval-ped',JSON.stringify(ped))}catch(e){}conta()};
+let ped={};
+const chavePed=()=>'aval-ped-'+$('pad').value;
+const lerPed=()=>{try{ped=JSON.parse(localStorage.getItem(chavePed()))||{}}catch(e){ped={}}};
+const salva=()=>{try{localStorage.setItem(chavePed(),JSON.stringify(ped))}catch(e){}conta()};
 const itens=()=>Object.entries(ped).filter(([,v])=>v.q>0);
 function conta(){const t=itens().length;$('gerar').textContent=t?`Montar cotações (${t} ${t>1?'produtos':'produto'})`:'Montar cotações'}
 function contado(p,a,b,pd=$('pad').value){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd));if(!k.length)return null;
@@ -106,12 +108,39 @@ function desenha(){const f=$('forn').value,b=$('busca').value.toLowerCase(),s=$(
  th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${r} ${dm(a)}–${dm(b)}`,'g'+wa,3);['Estoque','Compra','R$/un'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
  th(h1,'Último preço pago','g',2);['Cristóvão','Soberana'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Cotação (7 dias)','g',0,2);th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
  const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);box.append(el('div',`${L.length} produtos`,'mu'),rol)}
-function cotar(){const out=$('saida');out.textContent='';const por={},sem=[];itens().forEach(([nome,v])=>{if(!v.f.length)sem.push(nome);v.f.forEach(f=>(por[f]=por[f]||[]).push(`- ${nome}: ${n(v.q)} ${uni(v.u)}`))});
+// Coca-Cola e Ambev são pedidas pelo aplicativo delas
+const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
+let CONT={};
+const paraVendedor=x=>x.replace(/^(MP|EMB|USO|REF|DIV), */,'');
+const fone=v=>{const d=v.replace(/\D/g,'').replace(/^0+/,'');return d.length===10||d.length===11?'55'+d:d};
+function mensagem(f,linhas,pd){const h=new Date().getHours(),v=(CONT[f]||{}).v;
+ return `${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}${v?', '+v:''}! Aqui é da ${LOJA[pd]}.\nPode fazer a cotação destes itens, por favor?\n\n${linhas.map((l,i)=>`${i+1}. ${l}`).join('\n')}\n\nPara cada item, informe:\n- preço por unidade ou por quilo\n- quantos vêm na caixa ou fardo\n- prazo de entrega\n- forma de pagamento\n\nObrigado!`}
+function cartao(f,linhas,pd){const c=el('section',null,'card'),a=el('textarea'),ct=CONT[f]||{v:'',z:''};a.setAttribute('aria-label','Mensagem para '+f);
+ const nome=el('input'),num=el('input'),ok=el('button','Guardar vendedor'),dd=el('div',null,'fil');ok.type='button';
+ nome.placeholder='Nome do vendedor';nome.value=ct.v;nome.setAttribute('aria-label','Nome do vendedor de '+f);
+ num.placeholder='WhatsApp com DDD';num.inputMode='tel';num.value=ct.z.replace(/^55/,'');num.setAttribute('aria-label','WhatsApp do vendedor de '+f);dd.append(nome,num,ok);
+ const zap=el('button','Enviar pelo WhatsApp','p'),cp=el('button','Copiar mensagem'),bts=el('div',null,'fil');zap.type=cp.type='button';bts.append(zap,cp);
+ const texto=()=>a.value=mensagem(f,linhas,pd);texto();
+ const guarda=async()=>{const z=fone(num.value),v=nome.value.trim(),o=CONT[f]||{v:'',z:''};if(o.v===v&&o.z===z)return;
+  if(z&&z.length<12){$('st').textContent='Número incompleto: escreva o DDD e o número.';return}
+  CONT[f]={v,z};if(o.v!==v)texto();
+  try{await api({acao:'contato',senha:SENHA,fornecedor:f,vendedor:v,whatsapp:z});$('st').textContent=`Vendedor de ${f} guardado na planilha.`}
+  catch(x){CONT[f]=o;$('st').textContent='Não guardou o vendedor: '+x.message}};
+ ok.onclick=guarda;
+ // abre o WhatsApp já no toque, para o navegador não bloquear a janela
+ zap.onclick=()=>{const z=fone(num.value);window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');guarda()};
+ cp.onclick=()=>{const fim=()=>cp.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
+ c.append(el('h2','Cotação: '+f),dd,a,bts);return c}
+function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value,por={},app={},sem=[],ja=[],d7=new Date();d7.setDate(d7.getDate()-7);const ha7=isoD(d7);
+ itens().forEach(([nome,v])=>{const l=`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`;if(!v.f.length)sem.push(nome);
+  v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l)});
+  const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7).sort((a,b)=>a[2]-b[2])[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${rs(rec[2])} na ${rec[1]} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
  if(!itens().length){out.append(el('div','Escreva a quantidade em "Pedir" em pelo menos um produto.','card'));}
- if(sem.length)out.append(el('div','Sem fornecedor marcado: '+sem.join('; '),'card'));
- Object.keys(por).sort().forEach(f=>{const c=el('section',null,'card'),a=el('textarea');a.value=`Olá! Padaria Bio Pão. Pode me passar o preço destes itens?\n\n${por[f].join('\n')}\n\nInformar preço, prazo de entrega e quantidade por caixa. Obrigado!`;
-  const bt=el('button','Copiar mensagem');bt.onclick=()=>{const fim=()=>bt.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
-  c.append(el('h2','Cotação: '+f),a,bt);out.append(c)});
+ const aviso=(t,l)=>{const c=el('div',null,'card');c.append(el('h2',t));l.forEach(x=>c.append(el('div',x)));out.append(c)};
+ if(ja.length)aviso('Já cotado nos últimos 7 dias (talvez não precise cotar de novo)',ja);
+ if(sem.length)aviso('Sem fornecedor marcado',sem);
+ Object.keys(app).forEach(f=>aviso(`Pedir pelo aplicativo da ${f}`,app[f]));
+ Object.keys(por).sort().forEach(f=>out.append(cartao(f,por[f],pd)));
  out.scrollIntoView({behavior:'smooth'})}
 const tipoDe=n=>n.split(',')[0].trim();
 function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],q:[],f:[],min:{C:null,S:null},mu:'UN',fr:new Map()};P.set(n,p)}return p};
@@ -128,6 +157,7 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});
   p.s=[...s].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));return p}).sort((a,b)=>a.n.localeCompare(b.n));
+ CONT=Object.fromEntries((r.contatos||[]).map(([f,v,z])=>[f,{v,z}]));
  TODOS=[...new Set([...r.fornecedores,...D.flatMap(p=>p.s.map(x=>x[0]))])].sort((a,b)=>a.localeCompare(b));
  $('sub').textContent=`Notas das duas padarias carregadas até ${ult?dm(ult):'—'}. Contagens enviadas pelo celular.`}
 const API=window.API_URL;let SENHA='';
@@ -138,7 +168,8 @@ async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').t
   const sel=$('forn');sel.textContent='';[['','Todos os fornecedores'],...[...new Set(D.flatMap(p=>p.s.filter(x=>x[1]).map(x=>x[0])))].sort().map(f=>[f,f])].forEach(([v,r])=>{const o=el('option',r);o.value=v;sel.append(o)});cats();desenha();conta()}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}
  $('entrar').disabled=false}
-$('pad').onchange=()=>{try{localStorage.setItem('aval-pad',$('pad').value)}catch(e){}desenha()};try{const v=localStorage.getItem('aval-pad');if(v!=null)$('pad').value=v}catch(e){}
+$('pad').onchange=()=>{try{localStorage.setItem('aval-pad',$('pad').value)}catch(e){}lerPed();conta();$('saida').textContent='';desenha()};try{const v=localStorage.getItem('aval-pad');if(v!=null)$('pad').value=v}catch(e){}
+lerPed();
 $('forn').onchange=$('busca').oninput=$('soc').onchange=$('abx').onchange=desenha;$('gerar').onclick=cotar;
 $('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};
 try{$('senha').value=JSON.parse(localStorage.getItem('senha'))||''}catch(e){}if($('senha').value)entrar();
