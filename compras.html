@@ -14,7 +14,7 @@ table{border-collapse:separate;border-spacing:0;font-size:15.5px;width:100%;whit
 thead th{position:sticky;top:0;background:var(--card);font-size:12px;z-index:2;text-align:center}thead tr+tr th{top:23px;color:var(--mu);font-weight:600}
 td.nm,th.nm{position:sticky;left:0;background:var(--card);text-align:left;white-space:normal;min-width:200px;max-width:240px;z-index:1;border-right:1px solid var(--ln)}thead th.nm{z-index:3}
 .g{border-left:2px solid var(--ln)}td.t{font-weight:700}td.mn{font-weight:600}.st{display:inline-block;min-width:34px;padding:1px 7px;border-radius:6px;text-align:center}.s1{background:#c62828;color:#fff}.s2{background:#ffb300;color:#1c1b19}.s3{background:#2e7d32;color:#fff}.s4{background:#6a3fb5;color:#fff}td.e{text-align:left}tbody tr:nth-child(even) td{background:var(--z)}tbody tr td{border-bottom-color:var(--ln)}tbody tr:hover td{background:var(--hi)}
-td.for{white-space:normal;min-width:250px}td.for label{font-size:14px}.wa{background-image:linear-gradient(var(--wk),var(--wk))}td.pp{line-height:1.25}td.co{text-align:left;min-width:150px}td.co button{font-size:13px;padding:2px 8px;border-radius:10px}td.co form{display:flex;flex-direction:column;gap:4px;margin-top:4px}td.co form>*{font-size:14px;padding:3px 6px;border-radius:6px;max-width:170px}.ja{display:block;border-left:4px solid #2e7d32;padding-left:5px;margin-bottom:2px}td.for input{margin:0 2px 0 0;vertical-align:-2px}td.for label{display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:12px;border:1px solid var(--ln);white-space:nowrap;background:var(--card);color:var(--tx)}
+td.for{white-space:normal;min-width:250px}td.for label{font-size:14px}.wa{background-image:linear-gradient(var(--wk),var(--wk))}td.pp{line-height:1.25}td.co{text-align:left;min-width:150px}td.co button{font-size:13px;padding:2px 8px;border-radius:10px}td.co form{display:flex;flex-direction:column;gap:4px;margin-top:4px}td.co form>*{font-size:14px;padding:3px 6px;border-radius:6px;max-width:170px}.mini{font-size:12px!important;padding:0 6px!important;color:var(--mu)}.ja{display:block;border-left:4px solid #2e7d32;padding-left:5px;margin-bottom:2px}td.for input{margin:0 2px 0 0;vertical-align:-2px}td.for label{display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:12px;border:1px solid var(--ln);white-space:nowrap;background:var(--card);color:var(--tx)}
 td.for label.n1{background:#cfe0f5;color:#10243d}td.for label.n2{background:#86ade0;color:#0b1c33}td.for label.n3{background:#2d5f9e;color:#fff}
 td.for select{font-size:12px;padding:1px 4px;border-radius:12px;max-width:110px}
 .cats{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.cats button{padding:4px 12px;border-radius:18px;font-size:14px}.cats button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
@@ -60,14 +60,20 @@ function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0
 const PAD={C:'Cristóvão',S:'Soberana'};
 function cotacao(p){const td=el('td',null,'co g'),lim=dia(-0),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
  const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(x[1]+x[3])&&vistos.add(x[1]+x[3])).sort((a,b)=>a[2]-b[2]);
- const item=([d,f,pr,pd],c)=>{const e=el('span',null,c);e.append(el('b',rs(pr)),el('div',`${f} · ${dm(d)} · ${PAD[pd]||pd}`,'mu'));return e};
+ const item=(x,c)=>{const [d,f,pr,pd]=x,e=el('span',null,c),ex=el('button','Excluir','mini');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
+  let t;ex.onclick=async()=>{if(!t){ex.textContent='Excluir mesmo?';t=setTimeout(()=>{t=0;ex.textContent='Excluir'},5000);return}
+   clearTimeout(t);ex.disabled=true;$('st').textContent='Excluindo a cotação…';
+   try{await api({acao:'descotar',senha:SENHA,produto:p.n,data:d,fornecedor:f,preco:pr,padaria:pd});p.q.splice(p.q.indexOf(x),1);$('st').textContent='Cotação excluída.';td.replaceWith(cotacao(p))}
+   catch(err){t=0;ex.disabled=false;ex.textContent='Excluir';$('st').textContent='Não excluiu: '+err.message}};
+  e.append(el('b',rs(pr)),' ',ex,el('div',`${f} · ${dm(d)} · ${PAD[pd]||pd}`,'mu'));return e};
  if(rec.length){rec.slice(0,3).forEach(x=>td.append(item(x,'ja')))}else if(todas.length){td.append(item(todas[0],''),el('div','antiga, cotar de novo','mu'))}
  const bt=el('button',rec.length?'+ outra':'+ preço');bt.type='button';td.append(bt);
  bt.onclick=()=>{bt.hidden=true;const fm=el('form'),sf=el('select'),ip=el('input'),sp=el('select'),ok=el('button','Salvar cotação','p');
   sf.setAttribute('aria-label','Fornecedor da cotação');[...new Set([...p.s.map(x=>x[0]),...TODOS])].forEach(f=>sf.append(el('option',f)));
   ip.type='number';ip.step='any';ip.min=0;ip.required=true;ip.inputMode='decimal';ip.placeholder='Preço por '+uni(p.mu);ip.setAttribute('aria-label',ip.placeholder);
   sp.setAttribute('aria-label','Padaria que cotou');Object.entries(PAD).forEach(([v,r])=>{const o=el('option','Cotado pela '+r);o.value=v;sp.append(o)});if($('pad').value)sp.value=$('pad').value;
-  fm.append(sf,ip,sp,ok);td.append(fm);ip.focus();
+  const nao=el('button','Cancelar');nao.type='button';const fechar=()=>{fm.remove();bt.hidden=false};nao.onclick=fechar;fm.onkeydown=e=>{if(e.key==='Escape')fechar()};
+  fm.append(sf,ip,sp,ok,nao);td.append(fm);ip.focus();
   fm.onsubmit=async e=>{e.preventDefault();const pr=+ip.value;if(!(pr>0))return;ok.disabled=true;$('st').textContent='Salvando a cotação…';
    try{await api({acao:'cotar',senha:SENHA,produto:p.n,fornecedor:sf.value,preco:pr,padaria:sp.value});p.q.push([isoD(new Date()),sf.value,pr,sp.value]);$('st').textContent='Cotação salva na planilha.';td.replaceWith(cotacao(p))}
    catch(x){ok.disabled=false;$('st').textContent='Não salvou a cotação: '+x.message}}};
@@ -141,6 +147,10 @@ function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value
  if(sem.length)aviso('Sem fornecedor marcado',sem);
  Object.keys(app).forEach(f=>aviso(`Pedir pelo aplicativo da ${f}`,app[f]));
  Object.keys(por).sort().forEach(f=>out.append(cartao(f,por[f],pd)));
+  const bar=el('div',null,'fil'),fe=el('button','← Voltar para a tabela'),li=el('button','Limpar pedido');fe.type=li.type='button';
+ const voltar=()=>{out.textContent='';scrollTo({top:0,behavior:'smooth'})};fe.onclick=voltar;
+ let t;li.onclick=()=>{if(!t){li.textContent='Apagar todas as quantidades?';t=setTimeout(()=>{t=0;li.textContent='Limpar pedido'},5000);return}clearTimeout(t);ped={};salva();voltar();desenha()};
+ bar.append(fe);if(itens().length)bar.append(li);out.prepend(bar);
  out.scrollIntoView({behavior:'smooth'})}
 const tipoDe=n=>n.split(',')[0].trim();
 function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],q:[],f:[],min:{C:null,S:null},mu:'UN',fr:new Map()};P.set(n,p)}return p};
