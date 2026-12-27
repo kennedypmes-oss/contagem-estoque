@@ -14,7 +14,7 @@ table{border-collapse:separate;border-spacing:0;font-size:15.5px;width:100%;whit
 thead th{position:sticky;top:0;background:var(--card);font-size:12px;z-index:2;text-align:center}thead tr+tr th{top:23px;color:var(--mu);font-weight:600}
 td.nm,th.nm{position:sticky;left:0;background:var(--card);text-align:left;white-space:normal;min-width:200px;max-width:240px;z-index:1;border-right:1px solid var(--ln)}thead th.nm{z-index:3}
 .g{border-left:2px solid var(--ln)}td.t{font-weight:700}td.mn{font-weight:600}.st{display:inline-block;min-width:34px;padding:1px 7px;border-radius:6px;text-align:center}.s1{background:#c62828;color:#fff}.s2{background:#ffb300;color:#1c1b19}.s3{background:#2e7d32;color:#fff}.s4{background:#6a3fb5;color:#fff}td.e{text-align:left}tbody tr:nth-child(even) td{background:var(--z)}tbody tr td{border-bottom-color:var(--ln)}tbody tr:hover td{background:var(--hi)}
-td.for{white-space:normal;min-width:250px}td.for label{font-size:14px}.wa{background-image:linear-gradient(var(--wk),var(--wk))}td.pp{line-height:1.25}td.co{text-align:left;min-width:150px}td.co button{font-size:13px;padding:2px 8px;border-radius:10px}td.co form{display:flex;flex-direction:column;gap:4px;margin-top:4px}td.co form>*{font-size:14px;padding:3px 6px;border-radius:6px;max-width:170px}.mini{font-size:12px!important;padding:0 6px!important;color:var(--mu)}.ja{display:block;border-left:4px solid #2e7d32;padding-left:5px;margin-bottom:2px}td.for input{margin:0 2px 0 0;vertical-align:-2px}td.for label{display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:12px;border:1px solid var(--ln);white-space:nowrap;background:var(--card);color:var(--tx)}
+td.for{white-space:normal;min-width:250px}td.for label{font-size:14px}.wa{background-image:linear-gradient(var(--wk),var(--wk))}td.pp{line-height:1.25}.cot{display:block;font-size:13px;color:var(--mu);cursor:pointer}td.nm input.mk{width:20px;height:20px;vertical-align:-5px}td.co{text-align:left;min-width:150px}td.co button{font-size:13px;padding:2px 8px;border-radius:10px}td.co form{display:flex;flex-direction:column;gap:4px;margin-top:4px}td.co form>*{font-size:14px;padding:3px 6px;border-radius:6px;max-width:170px}.mini{font-size:12px!important;padding:0 6px!important;color:var(--mu)}.ja{display:block;border-left:4px solid #2e7d32;padding-left:5px;margin-bottom:2px}td.for input{margin:0 2px 0 0;vertical-align:-2px}td.for label{display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:12px;border:1px solid var(--ln);white-space:nowrap;background:var(--card);color:var(--tx)}
 td.for label.n1{background:#cfe0f5;color:#10243d}td.for label.n2{background:#86ade0;color:#0b1c33}td.for label.n3{background:#2d5f9e;color:#fff}
 td.for select{font-size:12px;padding:1px 4px;border-radius:12px;max-width:110px}
 .cats{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.cats button{padding:4px 12px;border-radius:18px;font-size:14px}.cats button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
@@ -25,7 +25,7 @@ textarea{width:100%;min-height:150px;font:14px/1.4 system-ui;background:var(--bg
 thead th{font-size:14px}thead tr+tr th{top:28px}
 :root{--wk:rgba(45,95,158,.11)}@media(prefers-color-scheme:dark){:root{--wk:rgba(134,173,224,.12)}}
 </style></head><body><main>
-<h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
+<h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="inicio.html">Início</a> · <a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div><div id="tela" hidden>
 <div class="fil"><select id="forn" aria-label="Fornecedor"></select><select id="pad" aria-label="Padaria"><option value="C">Padaria: Cristóvão Colombo</option><option value="S">Padaria: Soberana</option><option value="">As duas juntas (soma)</option></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
@@ -47,7 +47,10 @@ let ped={};
 const chavePed=()=>'aval-ped-'+$('pad').value;
 const lerPed=()=>{try{ped=JSON.parse(localStorage.getItem(chavePed()))||{}}catch(e){ped={}}};
 const salva=()=>{try{localStorage.setItem(chavePed(),JSON.stringify(ped))}catch(e){}conta()};
-const itens=()=>Object.entries(ped).filter(([,v])=>v.q>0);
+const itens=()=>Object.entries(ped).filter(([,v])=>v.m||v.q>0);
+const padrao=p=>p.s.filter(x=>x[1]).map(x=>x[0]),unDe=p=>(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0][2])||(p.e[0]&&p.e[0][2])||'UN';
+const pedido=p=>ped[p.n]||(ped[p.n]={q:0,f:padrao(p),u:unDe(p)});
+let VIS=[];
 function conta(){const t=itens().length;$('gerar').textContent=t?`Montar cotações (${t} ${t>1?'produtos':'produto'})`:'Montar cotações'}
 function contado(p,a,b,pd=$('pad').value){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd));if(!k.length)return null;
  // em cada padaria vale o último dia contado; "as duas" soma as duas
@@ -83,7 +86,8 @@ const minimoDe=p=>{const pd=$('pad').value;return pd?p.min[pd]:(p.min.C!=null&&p
 // na soma só dá cor quando as duas padarias contaram
 const corDe=(p,k)=>$('pad').value||k.lojas.length===2?nivel(p,k,minimoDe(p)):null;
 function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0][2])||(p.e[0]&&p.e[0][2])||'UN';
- const nm=el('td',p.n,'nm');nm.append(el('span',' ('+uni(u)+')','mu'));p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
+ const nm=el('td',p.n,'nm');nm.append(el('span',' ('+uni(u)+')','mu'));
+ const mk=el('input',null,'mk'),ml=el('label',null,'cot');mk.type='checkbox';mk.checked=!!(ped[p.n]&&(ped[p.n].m||ped[p.n].q>0));mk.setAttribute('aria-label','Cotar '+p.n);ml.append(mk,' cotar');nm.prepend(ml);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
  mi.onchange=async()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0);$('st').textContent='Salvando o mínimo…';
   try{await api({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd});p.min[pd]=v;$('st').textContent='Mínimo salvo na planilha.';tr.replaceWith(linha(p))}
   catch(e){mi.value=p.min[pd]!=null?p.min[pd]:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));tr.append(nm,tm);
@@ -91,9 +95,9 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
   const c=vz('','g t'+wa);if(k){const st=corDe(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=vz(qp?n2(v/qp):(q?'s/ preço':''),(qp?'':'mu')+wa);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)pg.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)pg.append(el('div','média','mu'));tr.append(c,vz(q?n(q):'',wa.trim()),pg)});
  ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l)td.append(el('b',rs(l[2])),el('div',`${l[1]} · ${dm(l[0])}`,'mu'));tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
- const padrao=()=>p.s.filter(x=>x[1]).map(x=>x[0]);
- const sel=()=>ped[p.n]||(ped[p.n]={q:0,f:padrao(),u});i.oninput=()=>{sel().q=Math.max(0,+i.value||0);salva()};const ci=el('td',null,'g');ci.append(i);
- const w=el('td',null,'e for'),mx=Math.max(1,...p.s.map(x=>x[1])),marc=(ped[p.n]&&ped[p.n].f)||padrao();
+ const sel=()=>pedido(p);i.oninput=()=>{const s=sel();s.q=Math.max(0,+i.value||0);if(s.q){s.m=true;mk.checked=true}salva()};
+ mk.onchange=()=>{const s=sel();s.m=mk.checked;if(!mk.checked){s.q=0;i.value=''}salva()};const ci=el('td',null,'g');ci.append(i);
+ const w=el('td',null,'e for'),mx=Math.max(1,...p.s.map(x=>x[1])),marc=(ped[p.n]&&ped[p.n].f)||padrao(p);
  const chip=(f,v)=>{const niv=v?Math.max(1,Math.ceil(3*v/mx)):0,lb=el('label',null,'n'+niv),x=el('input');x.type='checkbox';x.checked=marc.includes(f);
   lb.title=v?`${v} compra${v>1?'s':''} registrada${v>1?'s':''} deste produto`:'nunca comprado com ele';
   x.onchange=()=>{const s=sel();s.f=x.checked?[...new Set([...s.f,f])]:s.f.filter(y=>y!==f);salva()};lb.append(x,' '+f);return lb};
@@ -109,11 +113,14 @@ function cats(){const box=$('cats');box.textContent='';[...CATS.map(x=>x[0]),'Ou
 // último dia contado de cada padaria contra o mínimo dela
 function abaixo(p){const pd=$('pad').value;return (pd?[pd]:['C','S']).some(l=>{const d=p.k.filter(x=>x[5]===l).map(x=>x[0]).sort().pop();if(!d)return false;const st=nivel(p,contado(p,d,d,l),p.min[l]);return !!st&&st[0].endsWith('s1')})}
 function desenha(){const f=$('forn').value,b=$('busca').value.toLowerCase(),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&p.n.toLowerCase().includes(b)&&(!s||p.k.some(x=>!$('pad').value||x[5]===$('pad').value))).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
- const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
+ VIS=L;const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
  const th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e)};
  th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${r} ${dm(a)}–${dm(b)}`,'g'+wa,3);['Estoque','Compra','R$/un'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
  th(h1,'Último preço pago','g',2);['Cristóvão','Soberana'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Cotação (7 dias)','g',0,2);th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
- const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);box.append(el('div',`${L.length} produtos`,'mu'),rol)}
+ const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);const bar=el('div',null,'fil'),md=el('button',`Marcar para cotar os ${L.length} da tela`),dm_=el('button','Desmarcar todos');md.type=dm_.type='button';
+ md.onclick=()=>{VIS.forEach(p=>pedido(p).m=true);salva();desenha()};
+ dm_.onclick=()=>{ped={};salva();$('saida').textContent='';desenha()};
+ bar.append(md,dm_);box.append(bar,el('div',`${L.length} produtos`,'mu'),rol)}
 // Coca-Cola e Ambev são pedidas pelo aplicativo delas
 const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
 let CONT={};
@@ -138,15 +145,24 @@ function cartao(f,linhas,pd){const c=el('section',null,'card'),a=el('textarea'),
  cp.onclick=()=>{const fim=()=>cp.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
  c.append(el('h2','Cotação: '+f),dd,a,bts);return c}
 function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value,por={},app={},sem=[],ja=[],d7=new Date();d7.setDate(d7.getDate()-7);const ha7=isoD(d7);
- itens().forEach(([nome,v])=>{const l=`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`;if(!v.f.length)sem.push(nome);
+ itens().forEach(([nome,v])=>{const l=v.q>0?`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`:paraVendedor(nome);if(!v.f.length)sem.push(nome);
   v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l)});
   const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7).sort((a,b)=>a[2]-b[2])[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${rs(rec[2])} na ${rec[1]} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
- if(!itens().length){out.append(el('div','Escreva a quantidade em "Pedir" em pelo menos um produto.','card'));}
+ if(!itens().length){out.append(el('div','Marque "cotar" em pelo menos um produto.','card'));}
  const aviso=(t,l)=>{const c=el('div',null,'card');c.append(el('h2',t));l.forEach(x=>c.append(el('div',x)));out.append(c)};
  if(ja.length)aviso('Já cotado nos últimos 7 dias (talvez não precise cotar de novo)',ja);
  if(sem.length)aviso('Sem fornecedor marcado',sem);
  Object.keys(app).forEach(f=>aviso(`Pedir pelo aplicativo da ${f}`,app[f]));
- Object.keys(por).sort().forEach(f=>out.append(cartao(f,por[f],pd)));
+ const fs=Object.keys(por).sort(),cards=fs.map(f=>cartao(f,por[f],pd));
+ // o WhatsApp não envia sozinho para vários: a fila abre um vendedor por toque
+ if(fs.length>1){const c=el('div',null,'card'),bt=el('button',null,'p'),info=el('div',null,'mu'),feitos=new Set;bt.type='button';
+  const falta=()=>fs.map((f,i)=>[f,cards[i]]).filter(([f,cd])=>!feitos.has(f)&&fone(cd.querySelector('input[inputmode=tel]').value).length>=12);
+  const rotulo=()=>{const l=falta(),sem=fs.filter((f,i)=>fone(cards[i].querySelector('input[inputmode=tel]').value).length<12);bt.disabled=!l.length;
+   bt.textContent=l.length?`Enviar para ${l[0][0]} (${feitos.size+1} de ${feitos.size+l.length})`:(feitos.size?'Todos os com número foram abertos':'Salve o número dos vendedores abaixo');
+   info.textContent=sem.length?'Sem número ainda: '+sem.join(', '):''};
+  bt.onclick=()=>{const l=falta();if(!l.length)return;const [f,cd]=l[0];cd.querySelector('button.p').click();feitos.add(f);cd.querySelector('h2').textContent=`Cotação: ${f} ✓ aberta`;rotulo()};
+  c.append(el('h2',`Enviar para os ${fs.length} fornecedores, um toque por vendedor`),bt,info);c.addEventListener('pointerenter',rotulo);out.append(c);cards.forEach(cd=>cd.addEventListener('input',rotulo));rotulo()}
+ cards.forEach(cd=>out.append(cd));
   const bar=el('div',null,'fil'),fe=el('button','← Voltar para a tabela'),li=el('button','Limpar pedido');fe.type=li.type='button';
  const voltar=()=>{out.textContent='';scrollTo({top:0,behavior:'smooth'})};fe.onclick=voltar;
  let t;li.onclick=()=>{if(!t){li.textContent='Apagar todas as quantidades?';t=setTimeout(()=>{t=0;li.textContent='Limpar pedido'},5000);return}clearTimeout(t);ped={};salva();voltar();desenha()};
