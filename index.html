@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contagem de estoque</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--fg:#1d1d1b;--mut:#6b6a66;--line:#ddd9d0;--ac:#b3261e;--onac:#fff;--warn:#fff3cd;--warnfg:#5c4400}
+@media(prefers-color-scheme:dark){:root{--bg:#171716;--card:#232321;--fg:#eeece6;--mut:#a3a099;--line:#3a3935;--ac:#e5665d;--onac:#1d0503;--warn:#3d3314;--warnfg:#f3dc92}}
+:root[data-theme=light]{--bg:#f6f5f2;--card:#fff;--fg:#1d1d1b;--mut:#6b6a66;--line:#ddd9d0;--ac:#b3261e;--onac:#fff;--warn:#fff3cd;--warnfg:#5c4400}
+:root[data-theme=dark]{--bg:#171716;--card:#232321;--fg:#eeece6;--mut:#a3a099;--line:#3a3935;--ac:#e5665d;--onac:#1d0503;--warn:#3d3314;--warnfg:#f3dc92}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.35 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:12px 12px 80px}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}
+.warn{background:var(--warn);color:var(--warnfg);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+input,textarea{width:100%;font:inherit;font-size:20px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:10px 14px;cursor:pointer}
+button.p{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:700;width:100%;padding:15px;font-size:19px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.chips button{white-space:nowrap;padding:8px 12px;font-size:15px}
+.chips button.on{background:var(--fg);color:var(--bg)}
+.item{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin-bottom:6px;padding:13px}
+.item b{color:var(--ac);text-align:right;max-width:50%}.item span,.l span,.l div{min-width:0}.l>b{text-align:right;max-width:50%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:end;margin-bottom:10px}.row label{flex:1;font-size:13px;color:var(--mut)}.row input{margin-top:4px;text-align:center}
+.tot{font-size:22px;font-weight:700;margin:6px 0 10px;text-align:center}
+.l{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:15px}
+.l small,.mut{color:var(--mut);overflow-wrap:anywhere}#links .l>div:last-child{display:flex;flex-direction:column;gap:4px;font-size:14px;flex:0 0 auto}#links .l button{font-size:14px;padding:8px}
+.marcar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.marcar button{font-size:15px;padding:8px 12px}.marcar button.on{background:var(--fg);color:var(--bg)}#links button{margin-right:6px}
+[hidden]{display:none!important}
+a{color:var(--ac)}textarea{margin-bottom:0}
+</style></head><body>
+<main>
+<h1 id="h1">Contagem de estoque</h1>
+<div class="warn" id="st">Carregando…</div>
+<section id="admin" hidden class="card">
+<h2>Criar link de contagem</h2>
+<div id="pedeSenha"><input id="senha" type="password" placeholder="Senha (está na planilha, aba Config)"><button id="entrar" class="p" style="margin-top:8px">Entrar</button></div>
+<div id="painel" hidden><p class="mut">Marque o que a pessoa vai contar. Nada marcado = tudo.</p><div id="escolha"></div>
+<div class="row"><label>Horas para contar<input id="horas" inputmode="numeric" value="3"></label></div>
+<button id="criar" class="p">Criar link</button><div id="novo"></div></div>
+</section>
+<section id="conta" hidden>
+<div class="row"><label>Seu nome<input id="quem" autocomplete="name" placeholder="Quem está contando"></label></div>
+<section id="busca">
+<input id="q" type="search" placeholder="Buscar: coca 350, queijo, farinha…" autocomplete="off">
+<div class="chips" id="marcas"></div>
+<div id="lista"></div>
+</section>
+<section id="form" class="card" hidden>
+<h2 id="nome"></h2>
+<p class="mut" id="info"></p>
+<div class="chips" id="locais"></div>
+<p class="mut">Preencha só o que tiver. Pode misturar.</p>
+<div class="row" id="rfardos"><label>Fardos ou caixas fechados<input id="fardos" inputmode="numeric" placeholder="0"></label></div>
+<div class="row" id="rpacotes"><label><span id="lpacotes"></span><input id="pacotes" inputmode="numeric" placeholder="0"></label></div>
+<div class="row" id="rquilos"><label>Quilos soltos<input id="quilos" inputmode="decimal" placeholder="0"></label></div>
+<button id="outro" type="button" style="font-size:14px;margin-bottom:8px">Fardo de tamanho diferente?</button>
+<div class="row" id="rpor" hidden><label><span id="lpor"></span><input id="por" inputmode="decimal"></label></div>
+<div class="tot" id="prev"></div><div class="warn" id="avisos" hidden></div>
+<button class="p" id="salvar">Salvar</button>
+<div class="row" style="margin:8px 0 0"><button id="voltar" style="flex:1">Voltar</button></div>
+<div id="jaContado"></div>
+</section>
+<div class="card"><h2 id="tit"></h2><div id="resumo"></div><button id="final" style="margin-top:8px">Ver totais</button> <button id="falta">Ver o que falta contar</button><div id="totais"></div><div id="faltam" class="mut"></div></div>
+<div class="card"><h2>Deu algum problema? Anote aqui</h2><textarea id="nota" rows="2" placeholder="Ex.: produto que não está na lista"></textarea></div>
+<button class="p" id="enviar">Enviar contagem</button>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="regras.js"></script>
+<script src="app.js"></script>
+</body></html>
