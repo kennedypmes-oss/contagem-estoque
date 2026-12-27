@@ -28,7 +28,7 @@ thead th{font-size:14px}thead tr+tr th{top:28px}
 <h1>Avaliação de compras</h1><div class="mu" id="sub"></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div><div id="tela" hidden>
-<div class="fil"><select id="forn" aria-label="Fornecedor"></select><select id="pad" aria-label="Padaria"><option value="">Compras: as duas padarias</option><option value="C">Compras: Cristóvão Colombo</option><option value="S">Compras: Soberana</option></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
+<div class="fil"><select id="forn" aria-label="Fornecedor"></select><select id="pad" aria-label="Padaria"><option value="C">Padaria: Cristóvão Colombo</option><option value="S">Padaria: Soberana</option><option value="">As duas juntas (soma)</option></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
 <label><input type="checkbox" id="soc"> Mostrar só o que foi contado</label><label><input type="checkbox" id="abx"> Mostrar só o que está abaixo do mínimo</label></div>
 <div class="cats" id="cats" role="group" aria-label="Grupos de produto"></div>
 <div class="mu leg">Estoque comparado ao mínimo:<span class="s1">abaixo</span><span class="s2">no mínimo ou pouco acima</span><span class="s3">bom</span><span class="s4">muito acima</span></div>
@@ -47,9 +47,11 @@ let ped={};try{ped=JSON.parse(localStorage.getItem('aval-ped'))||{}}catch(e){}
 const salva=()=>{try{localStorage.setItem('aval-ped',JSON.stringify(ped))}catch(e){}conta()};
 const itens=()=>Object.entries(ped).filter(([,v])=>v.q>0);
 function conta(){const t=itens().length;$('gerar').textContent=t?`Montar cotações (${t} ${t>1?'produtos':'produto'})`:'Montar cotações'}
-function contado(p,a,b){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b);if(!k.length)return null;const d=k.map(x=>x[0]).sort().pop(),u=k.filter(x=>x[0]===d);
+function contado(p,a,b,pd=$('pad').value){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd));if(!k.length)return null;
+ // em cada padaria vale o último dia contado; "as duas" soma as duas
+ const ult={};k.forEach(x=>{if(!ult[x[5]]||x[0]>ult[x[5]])ult[x[5]]=x[0]});const u=k.filter(x=>x[0]===ult[x[5]]),d=Object.values(ult).sort().pop(),lojas=Object.keys(ult).filter(Boolean);
  const t=u.reduce((s,x)=>s+x[1],0),ex=u.filter(x=>x[4]),cx=ex.reduce((s,x)=>s+(parseFloat(x[4].replace(',','.'))||0),0),r=[];if(t||!ex.length)r.push(`${n(t)} ${uni(u[0][2])}`);if(ex.length)r.push(`${n(cx)} cx`);
- return {q:ex.length?null:t,u:u[0][2],v:r.join(' + '),obs:dm(d)+(u.length>1?` (${u.length} envios)`:'')}}
+ return {q:ex.length?null:t,u:u[0][2],v:r.join(' + '),lojas,obs:dm(d)+(u.length>1?` (${u.length} envios)`:'')+(pd?'':' · '+lojas.map(l=>PAD[l]).join(' e '))}}
 function comprado(p,a,b){const g={},pd=$('pad').value;p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd)).forEach(([d,f,q,u,pr])=>{const k=f+u,o=g[k]||(g[k]={f,u,q:0,v:0,qp:0,d});o.q+=q;if(pr){o.v+=pr*q;o.qp+=q}if(d>o.d)o.d=d});return Object.values(g)}
 const vz=(t,c)=>el('td',t||'',c);
 function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
@@ -68,13 +70,17 @@ function cotacao(p){const td=el('td',null,'co g'),lim=dia(-0),ha7=(()=>{const d=
    try{await api({acao:'cotar',senha:SENHA,produto:p.n,fornecedor:sf.value,preco:pr,padaria:sp.value});p.q.push([isoD(new Date()),sf.value,pr,sp.value]);$('st').textContent='Cotação salva na planilha.';td.replaceWith(cotacao(p))}
    catch(x){ok.disabled=false;$('st').textContent='Não salvou a cotação: '+x.message}}};
  return td}
+function nivel(p,k,min){if(min==null||k.q==null||k.u!==p.mu)return null;const r=k.q/min;return r<1?['st s1','abaixo do mínimo']:r<=1.25?['st s2','no mínimo ou pouco acima']:r<=2?['st s3','bom']:['st s4','muito acima do mínimo']}
+const minimoDe=p=>{const pd=$('pad').value;return pd?p.min[pd]:(p.min.C!=null&&p.min.S!=null?p.min.C+p.min.S:null)};
+// na soma só dá cor quando as duas padarias contaram
+const corDe=(p,k)=>$('pad').value||k.lojas.length===2?nivel(p,k,minimoDe(p)):null;
 function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0][2])||(p.e[0]&&p.e[0][2])||'UN';
- const nm=el('td',p.n,'nm');nm.append(el('span',' ('+uni(u)+')','mu'));p.e.forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min!=null?p.min:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
+ const nm=el('td',p.n,'nm');nm.append(el('span',' ('+uni(u)+')','mu'));p.e.forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
  mi.onchange=async()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0);$('st').textContent='Salvando o mínimo…';
-  try{await api({acao:'minimo',senha:SENHA,produto:p.n,valor:v});p.min=v;$('st').textContent='Mínimo salvo na planilha.';tr.replaceWith(linha(p))}
-  catch(e){mi.value=p.min!=null?p.min:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');tm.append(mi);tr.append(nm,tm);
+  try{await api({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd});p.min[pd]=v;$('st').textContent='Mínimo salvo na planilha.';tr.replaceWith(linha(p))}
+  catch(e){mi.value=p.min[pd]!=null?p.min[pd]:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));tr.append(nm,tm);
  SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
-  const c=vz('','g t'+wa);if(k){const st=nivel(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=vz(qp?n2(v/qp):(q?'s/ preço':''),(qp?'':'mu')+wa);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)pg.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)pg.append(el('div','média','mu'));tr.append(c,vz(q?n(q):'',wa.trim()),pg)});
+  const c=vz('','g t'+wa);if(k){const st=corDe(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=vz(qp?n2(v/qp):(q?'s/ preço':''),(qp?'':'mu')+wa);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)pg.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)pg.append(el('div','média','mu'));tr.append(c,vz(q?n(q):'',wa.trim()),pg)});
  ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l)td.append(el('b',rs(l[2])),el('div',`${l[1]} · ${dm(l[0])}`,'mu'));tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
  const padrao=()=>p.s.filter(x=>x[1]).map(x=>x[0]);
@@ -92,8 +98,9 @@ const cat=p=>{const t=p.n.split(',')[0].trim().toUpperCase(),c=CATS.find(x=>x[1]
 let marc=new Set;try{marc=new Set(JSON.parse(localStorage.getItem('aval-cat'))||[])}catch(e){}
 function cats(){const box=$('cats');box.textContent='';[...CATS.map(x=>x[0]),'Outros'].forEach(c=>{const b=el('button',c,marc.has(c)?'on':'');b.type='button';b.setAttribute('aria-pressed',marc.has(c));
  b.onclick=()=>{marc.has(c)?marc.delete(c):marc.add(c);try{localStorage.setItem('aval-cat',JSON.stringify([...marc]))}catch(e){}cats();desenha()};box.append(b)})}
-function abaixo(p){const d=p.k.map(x=>x[0]).sort().pop();if(!d)return false;const st=nivel(p,contado(p,d,d));return !!st&&st[0].endsWith('s1')}
-function desenha(){const f=$('forn').value,b=$('busca').value.toLowerCase(),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&p.n.toLowerCase().includes(b)&&(!s||p.k.length)).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
+// último dia contado de cada padaria contra o mínimo dela
+function abaixo(p){const pd=$('pad').value;return (pd?[pd]:['C','S']).some(l=>{const d=p.k.filter(x=>x[5]===l).map(x=>x[0]).sort().pop();if(!d)return false;const st=nivel(p,contado(p,d,d,l),p.min[l]);return !!st&&st[0].endsWith('s1')})}
+function desenha(){const f=$('forn').value,b=$('busca').value.toLowerCase(),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&p.n.toLowerCase().includes(b)&&(!s||p.k.some(x=>!$('pad').value||x[5]===$('pad').value))).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
  const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
  const th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e)};
  th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${r} ${dm(a)}–${dm(b)}`,'g'+wa,3);['Estoque','Compra','R$/un'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
@@ -107,22 +114,22 @@ function cotar(){const out=$('saida');out.textContent='';const por={},sem=[];ite
   c.append(el('h2','Cotação: '+f),a,bt);out.append(c)});
  out.scrollIntoView({behavior:'smooth'})}
 const tipoDe=n=>n.split(',')[0].trim();
-function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],q:[],f:[],min:null,mu:'UN',fr:new Map()};P.set(n,p)}return p};
+function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],q:[],f:[],min:{C:null,S:null},mu:'UN',fr:new Map()};P.set(n,p)}return p};
  const cad=new Map(r.produtos.map(x=>[x[0],x]));let ult='';
  r.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=prod(nome),un=(cad.get(nome)||[])[1]||'UN';
   if(s!=='E'){const v=p.fr.get(f)||new Set;v.add(d);p.fr.set(f,v)}
   if(s==='L')return;if(!p.f.includes(f))p.f.push(f);if(d>ult)ult=d;
   if(s==='E'){if(d>=dia(-7))p.e.push([d,q,un,f]);return}p.c.push([d,f,q,un,pr||null,pad])});
- r.contagens.forEach(([d,quem,nome,t,un,sem])=>prod(nome).k.push([d,t,un,quem,sem]));
+ r.contagens.forEach(([d,quem,nome,t,un,sem,pd])=>prod(nome).k.push([d,t,un,quem,sem,pd||'']));
  (r.cotacoes||[]).forEach(([d,nome,f,pr,pd])=>prod(nome).q.push([d,f,pr,pd]));
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
- D=[...P.values()].filter(p=>p.c.length||p.e.length||p.k.length).map(p=>{const c=cad.get(p.n);if(c){p.mu=c[1]||'UN';p.min=c[2]||null}
+ D=[...P.values()].filter(p=>p.c.length||p.e.length||p.k.length).map(p=>{const c=cad.get(p.n);if(c){p.mu=c[1]||'UN';p.min={C:c[2]||null,S:c[3]||null}}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});
   p.s=[...s].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));return p}).sort((a,b)=>a.n.localeCompare(b.n));
  TODOS=[...new Set([...r.fornecedores,...D.flatMap(p=>p.s.map(x=>x[0]))])].sort((a,b)=>a.localeCompare(b));
- $('sub').textContent=`Compras das duas padarias, notas carregadas até ${ult?dm(ult):'—'}. Contagens enviadas pelo celular.`}
+ $('sub').textContent=`Notas das duas padarias carregadas até ${ult?dm(ult):'—'}. Contagens enviadas pelo celular.`}
 const API=window.API_URL;let SENHA='';
 async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify(c),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
@@ -131,7 +138,8 @@ async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').t
   const sel=$('forn');sel.textContent='';[['','Todos os fornecedores'],...[...new Set(D.flatMap(p=>p.s.filter(x=>x[1]).map(x=>x[0])))].sort().map(f=>[f,f])].forEach(([v,r])=>{const o=el('option',r);o.value=v;sel.append(o)});cats();desenha();conta()}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}
  $('entrar').disabled=false}
-$('pad').onchange=$('forn').onchange=$('busca').oninput=$('soc').onchange=$('abx').onchange=desenha;$('gerar').onclick=cotar;
+$('pad').onchange=()=>{try{localStorage.setItem('aval-pad',$('pad').value)}catch(e){}desenha()};try{const v=localStorage.getItem('aval-pad');if(v!=null)$('pad').value=v}catch(e){}
+$('forn').onchange=$('busca').oninput=$('soc').onchange=$('abx').onchange=desenha;$('gerar').onclick=cotar;
 $('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};
 try{$('senha').value=JSON.parse(localStorage.getItem('senha'))||''}catch(e){}if($('senha').value)entrar();
 </script></body></html>

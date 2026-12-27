@@ -1,6 +1,6 @@
 // endereço da gravação (Google Apps Script), preenchido na instalação
 const API=window.API_URL||'';
-const LOCAIS=['Loja','Depósito','Câmara fria','Outros'],CAMPOS=['fardos','pacotes','quilos','por'];
+const LOCAIS=['Loja','Depósito','Câmara fria','Outros'],CAMPOS=['fardos','pacotes','quilos','por'],PADARIAS={C:'Cristóvão Colombo',S:'Soberana'};
 const $=i=>document.getElementById(i);
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
@@ -85,24 +85,25 @@ $('falta').onclick=()=>{const b=$('faltam');if(b.textContent){b.textContent='';r
 
 function mostrar(dados){info=dados;P=dados.produtos;PR=new Map(P.map(p=>[p.n,p]));itens=ler_loja(chave('itens'),[]);
  $('conta').hidden=false;$('quem').value=ler_loja('quem','');$('nota').value=ler_loja(chave('nota'),'');
- aviso('Pode contar. Prazo: até '+new Date(info.contarAte).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'.');deps();render()}
+ aviso((PADARIAS[info.padaria]?'Padaria '+PADARIAS[info.padaria]+'. ':'')+'Pode contar. Prazo: até '+new Date(info.contarAte).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'.');deps();render()}
 async function abrirLink(){const guardado=ler_loja(chave('lista'),null);if(guardado)mostrar(guardado);
  try{const d=await api({acao:'lista',t:token});gravar(chave('lista'),d);if(!guardado)mostrar(d)}
  catch(x){if(x.doServidor){if(!guardado)aviso(x.message)}else if(!guardado)aviso('Sem internet. Abra este link uma primeira vez com internet.')}
  esvaziarFila()}
 
 // ---- responsável: cria os links ----
-let sel=[],catalogo=null;
+let sel=[],catalogo=null,pad='';
 async function entrar(){const senha=$('senha').value.trim();aviso('Conferindo…');
  try{catalogo=await api({acao:'grupos',senha});gravar('senha',senha);aviso('');$('pedeSenha').hidden=true;$('painel').hidden=false;escolha()}catch(x){aviso(x.doServidor?x.message:'Sem internet.')}}
-function escolha(){const box=$('escolha');box.textContent='';[['Fornecedores',catalogo.fornecedores],['Tipos',catalogo.tipos]].forEach(([t,l])=>{box.append(el('b',t));const w=el('div',null,'marcar');
+function escolha(){const box=$('escolha');box.textContent='';box.append(el('b','Qual padaria?'));const wp=el('div',null,'marcar');
+ [['C','Cristóvão Colombo'],['S','Soberana']].forEach(([k,n])=>wp.append(botao(n,()=>{pad=k;escolha()},pad===k?'on':'')));box.append(wp);[['Fornecedores',catalogo.fornecedores],['Tipos',catalogo.tipos]].forEach(([t,l])=>{box.append(el('b',t));const w=el('div',null,'marcar');
  l.forEach(([k,n,q])=>w.append(botao(`${n} (${q})`,()=>{sel=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k];escolha()},sel.includes(k)?'on':'')));box.append(w)})}
 $('entrar').onclick=entrar;
-$('criar').onclick=async()=>{const horas=Number($('horas').value);if(!(horas>0&&horas<=72)){aviso('Horas: de 1 a 72.');return}$('criar').disabled=true;
- try{const r=await api({acao:'criar',senha:ler_loja('senha',''),grupos:sel,horas});const url=location.origin+location.pathname+'#t='+r.t,box=$('novo');box.textContent='';
+$('criar').onclick=async()=>{const horas=Number($('horas').value);if(!(horas>0&&horas<=72)){aviso('Horas: de 1 a 72.');return}if(!pad){aviso('Escolha a padaria.');return}$('criar').disabled=true;
+ try{const r=await api({acao:'criar',senha:ler_loja('senha',''),grupos:sel,horas,padaria:pad});const url=location.origin+location.pathname+'#t='+r.t,box=$('novo');box.textContent='';
   const c=botao('Copiar link',()=>navigator.clipboard.writeText(url).then(()=>c.textContent='Copiado',()=>c.textContent='Copie o texto acima'));
-  const z=el('a','Mandar pelo WhatsApp');z.href='https://wa.me/?text='+encodeURIComponent('Contagem de estoque: '+url);z.target='_blank';z.rel='noopener';
-  const a=el('p');a.append(z);box.append(el('p',url,'mut'),c,a);aviso('Link criado.')}catch(x){aviso(x.doServidor?x.message:'Sem internet.')}
+  const z=el('a','Mandar pelo WhatsApp');z.href='https://wa.me/?text='+encodeURIComponent('Contagem de estoque '+PADARIAS[pad]+': '+url);z.target='_blank';z.rel='noopener';
+  const a=el('p');a.append(z);box.append(el('p',url,'mut'),c,a);aviso('Link criado para a padaria '+PADARIAS[pad]+'.')}catch(x){aviso(x.doServidor?x.message:'Sem internet.')}
  $('criar').disabled=false};
 
 function iniciar(){const h=location.hash.slice(1);
