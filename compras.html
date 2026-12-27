@@ -4,17 +4,17 @@
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b675f;--ln:#dedad2;--ac:#b3261e;--hi:#fdf1d6;--z:#e6e3da;--hz:#f3e3bb}
 @media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#211f1c;--tx:#eeebe4;--mu:#a5a096;--ln:#39362f;--ac:#e0584f;--hi:#3a3018;--z:#2e2b26;--hz:#453a1e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
-main{padding:8px 8px 90px}h1{font-size:18px;margin:2px 0}.mu{color:var(--mu);font-size:12px}
+main{padding:8px 8px 90px}h1{font-size:18px;margin:2px 0}.mu{color:var(--mu);font-size:13.5px}
 select,input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px}
 button{cursor:pointer}.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 .fil{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap;align-items:center}.fil>*{min-width:0;max-width:100%;padding:6px 10px}.fil label{border:0;background:none}
 .card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px;margin:10px 0;max-width:760px}.card h2{font-size:16px;margin:0 0 6px}
 .rol{overflow:auto;max-height:calc(100dvh - 190px);border:1px solid var(--ln);background:var(--card)}
-table{border-collapse:separate;border-spacing:0;font-size:13px;width:100%;white-space:nowrap}th,td{border-bottom:1px solid var(--ln);padding:3px 4px;text-align:right;vertical-align:middle}
+table{border-collapse:separate;border-spacing:0;font-size:15.5px;width:100%;white-space:nowrap}th,td{border-bottom:1px solid var(--ln);padding:3px 4px;text-align:right;vertical-align:middle}
 thead th{position:sticky;top:0;background:var(--card);font-size:12px;z-index:2;text-align:center}thead tr+tr th{top:23px;color:var(--mu);font-weight:600}
-td.nm,th.nm{position:sticky;left:0;background:var(--card);text-align:left;white-space:normal;min-width:150px;max-width:220px;z-index:1;border-right:1px solid var(--ln)}thead th.nm{z-index:3}
+td.nm,th.nm{position:sticky;left:0;background:var(--card);text-align:left;white-space:normal;min-width:200px;max-width:240px;z-index:1;border-right:1px solid var(--ln)}thead th.nm{z-index:3}
 .g{border-left:2px solid var(--ln)}td.t{font-weight:700}td.mn{font-weight:600}.st{display:inline-block;min-width:34px;padding:1px 7px;border-radius:6px;text-align:center}.s1{background:#c62828;color:#fff}.s2{background:#ffb300;color:#1c1b19}.s3{background:#2e7d32;color:#fff}.s4{background:#6a3fb5;color:#fff}td.e{text-align:left}tbody tr:nth-child(even) td{background:var(--z)}tbody tr td{border-bottom-color:var(--ln)}tbody tr:hover td{background:var(--hi)}
-td.for{white-space:normal;min-width:270px}td.for input{margin:0 2px 0 0;vertical-align:-2px}td.for label{display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:12px;border:1px solid var(--ln);white-space:nowrap;background:var(--card);color:var(--tx)}
+td.for{white-space:normal;min-width:250px}td.for label{font-size:14px}.wa{background-image:linear-gradient(var(--wk),var(--wk))}td.pp{line-height:1.25}td.co{text-align:left;min-width:150px}td.co button{font-size:13px;padding:2px 8px;border-radius:10px}td.co form{display:flex;flex-direction:column;gap:4px;margin-top:4px}td.co form>*{font-size:14px;padding:3px 6px;border-radius:6px;max-width:170px}.ja{display:block;border-left:4px solid #2e7d32;padding-left:5px;margin-bottom:2px}td.for input{margin:0 2px 0 0;vertical-align:-2px}td.for label{display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:12px;border:1px solid var(--ln);white-space:nowrap;background:var(--card);color:var(--tx)}
 td.for label.n1{background:#cfe0f5;color:#10243d}td.for label.n2{background:#86ade0;color:#0b1c33}td.for label.n3{background:#2d5f9e;color:#fff}
 td.for select{font-size:12px;padding:1px 4px;border-radius:12px;max-width:110px}
 .cats{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.cats button{padding:4px 12px;border-radius:18px;font-size:14px}.cats button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
@@ -22,11 +22,13 @@ td.for select{font-size:12px;padding:1px 4px;border-radius:12px;max-width:110px}
 td input[type=number]{width:50px;padding:3px 6px;border-radius:6px}td label{margin-right:8px;font-size:12px}
 footer{z-index:10;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--ln);padding:10px}footer button{display:block;width:100%;max-width:736px;margin:auto}
 textarea{width:100%;min-height:150px;font:14px/1.4 system-ui;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px}
+thead th{font-size:14px}thead tr+tr th{top:28px}
+:root{--wk:rgba(45,95,158,.11)}@media(prefers-color-scheme:dark){:root{--wk:rgba(134,173,224,.12)}}
 </style></head><body><main>
 <h1>Avaliação de compras</h1><div class="mu" id="sub"></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div><div id="tela" hidden>
-<div class="fil"><select id="forn" aria-label="Fornecedor"></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
+<div class="fil"><select id="forn" aria-label="Fornecedor"></select><select id="pad" aria-label="Padaria"><option value="">Compras: as duas padarias</option><option value="C">Compras: Cristóvão Colombo</option><option value="S">Compras: Soberana</option></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
 <label><input type="checkbox" id="soc"> Mostrar só o que foi contado</label><label><input type="checkbox" id="abx"> Mostrar só o que está abaixo do mínimo</label></div>
 <div class="cats" id="cats" role="group" aria-label="Grupos de produto"></div>
 <div class="mu leg">Estoque comparado ao mínimo:<span class="s1">abaixo</span><span class="s2">no mínimo ou pouco acima</span><span class="s3">bom</span><span class="s4">muito acima</span></div>
@@ -48,18 +50,32 @@ function conta(){const t=itens().length;$('gerar').textContent=t?`Montar cotaç�
 function contado(p,a,b){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b);if(!k.length)return null;const d=k.map(x=>x[0]).sort().pop(),u=k.filter(x=>x[0]===d);
  const t=u.reduce((s,x)=>s+x[1],0),ex=u.filter(x=>x[4]),cx=ex.reduce((s,x)=>s+(parseFloat(x[4].replace(',','.'))||0),0),r=[];if(t||!ex.length)r.push(`${n(t)} ${uni(u[0][2])}`);if(ex.length)r.push(`${n(cx)} cx`);
  return {q:ex.length?null:t,u:u[0][2],v:r.join(' + '),obs:dm(d)+(u.length>1?` (${u.length} envios)`:'')}}
-function comprado(p,a,b){const g={};p.c.filter(x=>x[0]>=a&&x[0]<=b).forEach(([d,f,q,u,pr])=>{const k=f+u,o=g[k]||(g[k]={f,u,q:0,v:0,qp:0,d});o.q+=q;if(pr){o.v+=pr*q;o.qp+=q}if(d>o.d)o.d=d});return Object.values(g)}
+function comprado(p,a,b){const g={},pd=$('pad').value;p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd)).forEach(([d,f,q,u,pr])=>{const k=f+u,o=g[k]||(g[k]={f,u,q:0,v:0,qp:0,d});o.q+=q;if(pr){o.v+=pr*q;o.qp+=q}if(d>o.d)o.d=d});return Object.values(g)}
 const vz=(t,c)=>el('td',t||'',c);
-function ultimo(p){const c=p.c.filter(x=>x[4]).sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=p.c.filter(x=>x[4]&&x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],q,c[3],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
-function nivel(p,k){if(p.min==null||k.q==null||k.u!==p.mu)return null;const r=k.q/p.min;return r<1?['st s1','abaixo do mínimo']:r<=1.25?['st s2','no mínimo ou pouco acima']:r<=2?['st s3','bom']:['st s4','muito acima do mínimo']}
+function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
+const PAD={C:'Cristóvão',S:'Soberana'};
+function cotacao(p){const td=el('td',null,'co g'),lim=dia(-0),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
+ const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(x[1]+x[3])&&vistos.add(x[1]+x[3])).sort((a,b)=>a[2]-b[2]);
+ const item=([d,f,pr,pd],c)=>{const e=el('span',null,c);e.append(el('b',rs(pr)),el('div',`${f} · ${dm(d)} · ${PAD[pd]||pd}`,'mu'));return e};
+ if(rec.length){rec.slice(0,3).forEach(x=>td.append(item(x,'ja')))}else if(todas.length){td.append(item(todas[0],''),el('div','antiga, cotar de novo','mu'))}
+ const bt=el('button',rec.length?'+ outra':'+ preço');bt.type='button';td.append(bt);
+ bt.onclick=()=>{bt.hidden=true;const fm=el('form'),sf=el('select'),ip=el('input'),sp=el('select'),ok=el('button','Salvar cotação','p');
+  sf.setAttribute('aria-label','Fornecedor da cotação');[...new Set([...p.s.map(x=>x[0]),...TODOS])].forEach(f=>sf.append(el('option',f)));
+  ip.type='number';ip.step='any';ip.min=0;ip.required=true;ip.inputMode='decimal';ip.placeholder='Preço por '+uni(p.mu);ip.setAttribute('aria-label',ip.placeholder);
+  sp.setAttribute('aria-label','Padaria que cotou');Object.entries(PAD).forEach(([v,r])=>{const o=el('option','Cotado pela '+r);o.value=v;sp.append(o)});if($('pad').value)sp.value=$('pad').value;
+  fm.append(sf,ip,sp,ok);td.append(fm);ip.focus();
+  fm.onsubmit=async e=>{e.preventDefault();const pr=+ip.value;if(!(pr>0))return;ok.disabled=true;$('st').textContent='Salvando a cotação…';
+   try{await api({acao:'cotar',senha:SENHA,produto:p.n,fornecedor:sf.value,preco:pr,padaria:sp.value});p.q.push([isoD(new Date()),sf.value,pr,sp.value]);$('st').textContent='Cotação salva na planilha.';td.replaceWith(cotacao(p))}
+   catch(x){ok.disabled=false;$('st').textContent='Não salvou a cotação: '+x.message}}};
+ return td}
 function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0][2])||(p.e[0]&&p.e[0][2])||'UN';
- const nm=el('td',p.n,'nm');p.e.forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min!=null?p.min:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
+ const nm=el('td',p.n,'nm');nm.append(el('span',' ('+uni(u)+')','mu'));p.e.forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min!=null?p.min:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
  mi.onchange=async()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0);$('st').textContent='Salvando o mínimo…';
   try{await api({acao:'minimo',senha:SENHA,produto:p.n,valor:v});p.min=v;$('st').textContent='Mínimo salvo na planilha.';tr.replaceWith(linha(p))}
-  catch(e){mi.value=p.min!=null?p.min:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');tm.append(mi);tr.append(nm,el('td',uni(u)),tm);
- SEM.forEach(([r,a,b])=>{const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
-  const c=vz('','g t');if(k){const st=nivel(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=vz(qp?n2(v/qp):(q?'s/ preço':''),qp?'':'mu');const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)pg.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)pg.append(el('div','média','mu'));tr.append(c,vz(q?n(q):''),pg)});
- const l=ultimo(p);tr.append(vz(l?rs(l[4]):'','g'),vz(l?l[1]:'','e'),vz(l?dm(l[0]):''));
+  catch(e){mi.value=p.min!=null?p.min:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');tm.append(mi);tr.append(nm,tm);
+ SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
+  const c=vz('','g t'+wa);if(k){const st=nivel(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=vz(qp?n2(v/qp):(q?'s/ preço':''),(qp?'':'mu')+wa);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)pg.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)pg.append(el('div','média','mu'));tr.append(c,vz(q?n(q):'',wa.trim()),pg)});
+ ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l)td.append(el('b',rs(l[2])),el('div',`${l[1]} · ${dm(l[0])}`,'mu'));tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
  const padrao=()=>p.s.filter(x=>x[1]).map(x=>x[0]);
  const sel=()=>ped[p.n]||(ped[p.n]={q:0,f:padrao(),u});i.oninput=()=>{sel().q=Math.max(0,+i.value||0);salva()};const ci=el('td',null,'g');ci.append(i);
@@ -80,8 +96,8 @@ function abaixo(p){const d=p.k.map(x=>x[0]).sort().pop();if(!d)return false;cons
 function desenha(){const f=$('forn').value,b=$('busca').value.toLowerCase(),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&p.n.toLowerCase().includes(b)&&(!s||p.k.length)).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
  const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
  const th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e)};
- th(h1,'Produto','nm',0,2);th(h1,'Un','',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b])=>{th(h1,`${r} ${dm(a)}–${dm(b)}`,'g',3);['Estoque','Compra','R$/un'].forEach((x,i)=>th(h2,x,i?'':'g'))});
- th(h1,'Último preço','g',3);['R$','Fornecedor','Data'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
+ th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${r} ${dm(a)}–${dm(b)}`,'g'+wa,3);['Estoque','Compra','R$/un'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
+ th(h1,'Último preço pago','g',2);['Cristóvão','Soberana'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Cotação (7 dias)','g',0,2);th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
  const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);box.append(el('div',`${L.length} produtos`,'mu'),rol)}
 function cotar(){const out=$('saida');out.textContent='';const por={},sem=[];itens().forEach(([nome,v])=>{if(!v.f.length)sem.push(nome);v.f.forEach(f=>(por[f]=por[f]||[]).push(`- ${nome}: ${n(v.q)} ${uni(v.u)}`))});
  if(!itens().length){out.append(el('div','Escreva a quantidade em "Pedir" em pelo menos um produto.','card'));}
@@ -91,13 +107,14 @@ function cotar(){const out=$('saida');out.textContent='';const por={},sem=[];ite
   c.append(el('h2','Cotação: '+f),a,bt);out.append(c)});
  out.scrollIntoView({behavior:'smooth'})}
 const tipoDe=n=>n.split(',')[0].trim();
-function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],f:[],min:null,mu:'UN',fr:new Map()};P.set(n,p)}return p};
+function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],q:[],f:[],min:null,mu:'UN',fr:new Map()};P.set(n,p)}return p};
  const cad=new Map(r.produtos.map(x=>[x[0],x]));let ult='';
  r.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=prod(nome),un=(cad.get(nome)||[])[1]||'UN';
   if(s!=='E'){const v=p.fr.get(f)||new Set;v.add(d);p.fr.set(f,v)}
   if(s==='L')return;if(!p.f.includes(f))p.f.push(f);if(d>ult)ult=d;
   if(s==='E'){if(d>=dia(-7))p.e.push([d,q,un,f]);return}p.c.push([d,f,q,un,pr||null,pad])});
  r.contagens.forEach(([d,quem,nome,t,un,sem])=>prod(nome).k.push([d,t,un,quem,sem]));
+ (r.cotacoes||[]).forEach(([d,nome,f,pr,pd])=>prod(nome).q.push([d,f,pr,pd]));
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
  D=[...P.values()].filter(p=>p.c.length||p.e.length||p.k.length).map(p=>{const c=cad.get(p.n);if(c){p.mu=c[1]||'UN';p.min=c[2]||null}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));
@@ -114,7 +131,7 @@ async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').t
   const sel=$('forn');sel.textContent='';[['','Todos os fornecedores'],...[...new Set(D.flatMap(p=>p.s.filter(x=>x[1]).map(x=>x[0])))].sort().map(f=>[f,f])].forEach(([v,r])=>{const o=el('option',r);o.value=v;sel.append(o)});cats();desenha();conta()}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}
  $('entrar').disabled=false}
-$('forn').onchange=$('busca').oninput=$('soc').onchange=$('abx').onchange=desenha;$('gerar').onclick=cotar;
+$('pad').onchange=$('forn').onchange=$('busca').oninput=$('soc').onchange=$('abx').onchange=desenha;$('gerar').onclick=cotar;
 $('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};
 try{$('senha').value=JSON.parse(localStorage.getItem('senha'))||''}catch(e){}if($('senha').value)entrar();
 </script></body></html>
