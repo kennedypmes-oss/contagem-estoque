@@ -3,7 +3,9 @@ const API=window.API_URL||'';
 const LOCAIS=['Loja','Depósito','Câmara fria','Outros'],CAMPOS=['fardos','pacotes','quilos','por'],PADARIAS={C:'Cristóvão Colombo',S:'Soberana'};
 const $=i=>document.getElementById(i);
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
+// nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
+const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e').replace(/[^A-Za-z0-9 .,:;|()%+\/-]/g,'');
+const norm=s=>lim(s).toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const ler_loja=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 let semEspaco=false;
@@ -24,7 +26,7 @@ const de=n=>itens.filter(x=>x.produto===n);
 function total(n){const s={},pend=[];de(n).forEach(x=>{const c=calc(x);s[c.un]=r3((s[c.un]||0)+c.total);pend.push(...c.pend)});
  return[...Object.entries(s).filter(([u,v])=>v||!pend.length).map(([u,v])=>fmt(v)+' '+UN[u]),...pend].join(' + ')}
 const desc=x=>[x.fardos?`${x.fardos} fardo(s)/caixa(s)${x.por?' de '+fmt(x.por):''}`:'',x.pacotes?`${x.pacotes} pacote(s)/un`:'',x.quilos?`${fmt(x.quilos)} kg`:''].filter(Boolean).join(' + ')||'zero';
-function linha(x,comNome){const d=el('div',null,'l'),t=el('div');if(comNome)t.append(el('div',x.produto));t.append(el('small',`${x.local}: ${desc(x)}`));
+function linha(x,comNome){const d=el('div',null,'l'),t=el('div');if(comNome)t.append(el('div',lim(x.produto)));t.append(el('small',`${x.local}: ${desc(x)}`));
  d.append(t,botao('Apagar',()=>{itens=itens.filter(y=>y.id!==x.id);salvarItens();render()}));return d}
 const grupos=()=>info.grupos.length?info.grupos:[];
 function sub(){if(grupos().length>1)return grupos().map(g=>[g,(P.flatMap(p=>[...p.fz,...p.tp]).find(n=>slug(n)===g))||g]);
@@ -32,10 +34,10 @@ function sub(){if(grupos().length>1)return grupos().map(g=>[g,(P.flatMap(p=>[...
  if(v.length&&Object.keys(c).some(m=>c[m]<2||m==='Mais'))v.push('Mais');return v.map(m=>[m,m])}
 function noSub(p){if(!dep)return true;if(grupos().length>1)return[...p.fz,...p.tp].some(n=>slug(n)===dep);
  if(dep!=='Mais')return p.m===dep;return p.m==='Mais'||P.filter(x=>x.m===p.m).length<2}
-function deps(){const s=sub();$('marcas').hidden=!s.length;chips($('marcas'),[['','Todas'],...s],dep,v=>{dep=v;todos=false;deps();lista()})}
+function deps(){const s=sub();$('marcas').hidden=!s.length;chips($('marcas'),[['','Todas'],...s.map(([v,r])=>[v,lim(r)])],dep,v=>{dep=v;todos=false;deps();lista()})}
 function lista(){const w=norm($('q').value).split(/\s+/).filter(Boolean),box=$('lista');box.textContent='';
  const achou=P.filter(p=>noSub(p)&&w.every(t=>norm(p.n).includes(t)));
- achou.slice(0,todos?achou.length:30).forEach(p=>{const b=botao(null,()=>abrir(p),'item');b.append(el('span',p.n));if(de(p.n).length)b.append(el('b',total(p.n)));box.append(b)});
+ achou.slice(0,todos?achou.length:30).forEach(p=>{const b=botao(null,()=>abrir(p),'item');b.append(el('span',lim(p.n)));if(de(p.n).length)b.append(el('b',total(p.n)));box.append(b)});
  if(!todos&&achou.length>30)box.append(botao(`Mostrar os ${achou.length}`,()=>{todos=true;lista()}));
  if(!achou.length)box.append(el('p','Nada encontrado. Anote o nome no campo de problemas abaixo.','mut'))}
 const locais=()=>chips($('locais'),LOCAIS.map(l=>[l,l]),local,v=>{local=v;locais();prev()});
@@ -43,7 +45,7 @@ const ver=()=>conferir(atual,Object.fromEntries(CAMPOS.map(k=>[k,$(k).value])),l
 function prev(){if(!atual)return;const r=ver();confirma='';$('salvar').textContent='Salvar';
  $('prev').textContent=r.vazio?'':r.e?r.e:'Total: '+[r.total||!r.pend.length?fmt(r.total)+' '+UN[r.un]:'',...r.pend].filter(Boolean).join(' + ');
  const a=$('avisos');a.hidden=!(r.av&&r.av.length);a.textContent=a.hidden?'':r.av.join(' · ');$('salvar').disabled=!!(r.vazio||r.e)}
-function abrir(p){if(vencido())return render();atual=p;const u=UN[p.un||'UN'];$('busca').hidden=true;$('form').hidden=false;$('nome').textContent=p.n;
+function abrir(p){if(vencido())return render();atual=p;const u=UN[p.un||'UN'];$('busca').hidden=true;$('form').hidden=false;$('nome').textContent=lim(p.n);
  $('info').textContent=[p.f?`1 fardo ou caixa = ${fmt(p.f)} ${u}`:'',p.w?`1 pacote = ${fmt(p.w)} kg`:''].filter(Boolean).join(' · ')||'Pode contar normalmente.';
  CAMPOS.forEach(k=>$(k).value='');$('rpacotes').hidden=!temPacote(p);$('rquilos').hidden=!temQuilo(p);$('rpor').hidden=true;
  $('lpacotes').textContent=p.un==='PC'?'Peças soltas':p.tipo==='mp'?'Pacotes ou unidades soltas':'Unidades soltas';
@@ -80,8 +82,8 @@ $('salvar').onclick=()=>{const r=ver(),p=atual;if(!p||r.vazio||r.e)return;
  if(semEspaco)aviso('Atenção: este aparelho não está guardando. Envie antes de fechar a página.')};
 $('voltar').onclick=fechar;$('q').oninput=()=>{todos=false;lista()};
 $('quem').oninput=()=>gravar('quem',$('quem').value);$('nota').oninput=()=>gravar(chave('nota'),$('nota').value);
-$('final').onclick=()=>{const b=$('totais');if(b.textContent){b.textContent='';return}[...new Set(itens.map(x=>x.produto))].sort().forEach(n=>{const d=el('div',null,'l');d.append(el('span',n),el('b',total(n)));b.append(d)});if(!b.textContent)b.textContent='Nada contado ainda.'};
-$('falta').onclick=()=>{const b=$('faltam');if(b.textContent){b.textContent='';return}const f=P.filter(p=>!de(p.n).length);f.forEach(p=>b.append(el('div',p.n)));if(!f.length)b.textContent='Tudo contado.'};
+$('final').onclick=()=>{const b=$('totais');if(b.textContent){b.textContent='';return}[...new Set(itens.map(x=>x.produto))].sort().forEach(n=>{const d=el('div',null,'l');d.append(el('span',lim(n)),el('b',total(n)));b.append(d)});if(!b.textContent)b.textContent='Nada contado ainda.'};
+$('falta').onclick=()=>{const b=$('faltam');if(b.textContent){b.textContent='';return}const f=P.filter(p=>!de(p.n).length);f.forEach(p=>b.append(el('div',lim(p.n))));if(!f.length)b.textContent='Tudo contado.'};
 
 function mostrar(dados){info=dados;P=dados.produtos;PR=new Map(P.map(p=>[p.n,p]));itens=ler_loja(chave('itens'),[]);
  $('conta').hidden=false;$('quem').value=ler_loja('quem','');$('nota').value=ler_loja(chave('nota'),'');
@@ -97,7 +99,7 @@ async function entrar(){const senha=$('senha').value.trim();aviso('Conferindo…
  try{catalogo=await api({acao:'grupos',senha});gravar('senha',senha);aviso('');$('pedeSenha').hidden=true;$('painel').hidden=false;escolha()}catch(x){aviso(x.doServidor?x.message:'Sem internet.')}}
 function escolha(){const box=$('escolha');box.textContent='';box.append(el('b','Qual padaria?'));const wp=el('div',null,'marcar');
  [['C','Cristóvão Colombo'],['S','Soberana']].forEach(([k,n])=>wp.append(botao(n,()=>{pad=k;escolha()},pad===k?'on':'')));box.append(wp);[['Fornecedores',catalogo.fornecedores],['Tipos',catalogo.tipos]].forEach(([t,l])=>{box.append(el('b',t));const w=el('div',null,'marcar');
- l.forEach(([k,n,q])=>w.append(botao(`${n} (${q})`,()=>{sel=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k];escolha()},sel.includes(k)?'on':'')));box.append(w)})}
+ l.forEach(([k,n,q])=>w.append(botao(`${lim(n)} (${q})`,()=>{sel=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k];escolha()},sel.includes(k)?'on':'')));box.append(w)})}
 $('entrar').onclick=entrar;
 $('criar').onclick=async()=>{const horas=Number($('horas').value);if(!(horas>0&&horas<=72)){aviso('Horas: de 1 a 72.');return}if(!pad){aviso('Escolha a padaria.');return}$('criar').disabled=true;
  try{const r=await api({acao:'criar',senha:ler_loja('senha',''),grupos:sel,horas,padaria:pad});const url=location.origin+location.pathname+'#t='+r.t,box=$('novo');box.textContent='';
