@@ -4,7 +4,7 @@
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b675f;--ln:#dedad2;--ac:#b3261e;--hi:#fdf1d6;--z:#e6e3da;--hz:#f3e3bb}
 @media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#211f1c;--tx:#eeebe4;--mu:#a5a096;--ln:#39362f;--ac:#e0584f;--hi:#3a3018;--z:#2e2b26;--hz:#453a1e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
-main{padding:8px 8px 90px}h1{font-size:18px;margin:2px 0}.mu{color:var(--mu);font-size:13.5px}
+main{padding:8px 4px 90px}h1{font-size:18px;margin:2px 0}.mu{color:var(--mu);font-size:13.5px}
 select,input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px}
 button{cursor:pointer}.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 .fil{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap;align-items:center}.fil>*{min-width:0;max-width:100%;padding:6px 10px}.fil label{border:0;background:none}
@@ -25,6 +25,12 @@ textarea{width:100%;min-height:150px;font:14px/1.4 system-ui;background:var(--bg
 thead th{font-size:14px}thead tr+tr th{top:28px}
 :root{--wk:rgba(45,95,158,.11)}@media(prefers-color-scheme:dark){:root{--wk:rgba(134,173,224,.12)}}
 .vende{font-size:.75rem;max-width:11rem;opacity:.8}
+thead th{padding:3px 2px}thead tr+tr th{font-size:12.5px}thead th.cq{white-space:normal;width:1%}td.nm,th.nm{min-width:150px;max-width:190px;padding-left:6px}
+td.t{white-space:nowrap}td.cp{line-height:1.25}td.cp .mu{font-size:13px}td.mn input[type=number]{width:54px}
+td.pp{white-space:normal;min-width:84px;max-width:112px;overflow-wrap:anywhere}
+td.co{min-width:0;width:1%;white-space:normal;text-align:center}td.co button{white-space:nowrap}
+td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin:1px 2px 1px 0;white-space:nowrap}td.for select{max-width:96px}
+.vende{max-width:100%;padding:4px}
 #folha{display:none}
 @page{size:A4 landscape;margin:10mm 9mm 12mm;@bottom-right{content:"Pagina " counter(page) " de " counter(pages);font-size:8pt}}
 @media print{body{background:#fff}body>*{display:none!important}body>#folha{display:block!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -111,8 +117,8 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
   try{await api({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd});p.min[pd]=v;$('st').textContent='Mínimo salvo na planilha.';tr.replaceWith(linha(p))}
   catch(e){mi.value=p.min[pd]!=null?p.min[pd]:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));tr.append(nm,tm);
  SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
-  const c=vz('','g t'+wa);if(k){const st=corDe(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=vz(qp?n2(v/qp):(q?'s/ preço':''),(qp?'':'mu')+wa);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)pg.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)pg.append(el('div','média','mu'));tr.append(c,vz(q?n(q):'',wa.trim()),pg)});
- ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l)td.append(el('b',rs(l[2])),el('div',`${lim(l[1])} · ${dm(l[0])}`,'mu'));tr.append(td)});tr.append(cotacao(p));
+  const c=vz('','g t'+wa),cp=vz('','cp'+wa);if(q)cp.append(el('div',n(q)));if(k){const st=corDe(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=el('div',qp?'R$ '+n2(v/qp):(q?'s/ preço':''),'mu');if(qp||q)cp.append(pg);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)cp.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)cp.append(el('div','média','mu'));tr.append(c,cp)});
+ ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l)td.append(el('b',rs(l[2])),el('div',lim(l[1]),'mu'),el('div',dm(l[0]),'mu'));tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
  const sel=()=>pedido(p);i.oninput=()=>{const s=sel();s.q=Math.max(0,+i.value||0);if(s.q){s.m=true;mk.checked=true}salva()};
  mk.onchange=()=>{const s=sel();s.m=mk.checked;if(!mk.checked){s.q=0;i.value=''}salva()};const ci=el('td',null,'g');ci.append(i);
@@ -139,8 +145,8 @@ function abaixo(p){const pd=$('pad').value;return (pd?[pd]:['C','S']).some(l=>{c
 function desenha(){const f=$('forn').value,b=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!$('pad').value||!p.loja||p.loja===$('pad').value)&&(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&b.every(t=>lim(p.n).toLowerCase().includes(t))&&(!s||p.k.some(x=>!$('pad').value||x[5]===$('pad').value))).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
  VIS=L;const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
  const th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e)};
- th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${r} ${dm(a)}–${dm(b)}`,'g'+wa,3);['Estoque','Compra','R$/un'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
- th(h1,'Último preço pago','g',2);['Cristóvão','Soberana'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Cotação (7 dias)','g',0,2);th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
+ th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${dm(a)}–${dm(b)}`,'g'+wa,2);['Estoque','Compra'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
+ th(h1,'Último preço pago','g',2);['Cristóvão','Soberana'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Cotação 7 dias','g cq',0,2);th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
  const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);const bar=el('div',null,'fil'),md=el('button',`Marcar para cotar os ${L.length} da tela`),dm_=el('button','Desmarcar todos');md.type=dm_.type='button';
  md.onclick=()=>{VIS.forEach(p=>pedido(p).m=true);salva();desenha()};
  dm_.onclick=()=>{ped={};salva();$('saida').textContent='';desenha()};
