@@ -42,7 +42,7 @@ async function agir(corpo,msg){$('st').textContent='Salvando…';try{await api(c
 async function carregar(){D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);desenha()}
 const daLoja=x=>!loja||x.padaria===loja;
 const totaisDe=id=>D.totais.filter(t=>t[0]===id);
-const detalhe=(id,p)=>D.lancamentos.filter(l=>l[0]===id&&l[1]===p).map(([,,local,f,por,pc,kg])=>`${local||'?'}: ${[f?`${n(f)} fardo(s)/caixa(s)${por?' de '+n(por):''}`:'',pc?`${n(pc)} pacote(s)/un`:'',kg?`${n(kg)} kg`:''].filter(Boolean).join(' + ')||'zero'}`);
+const detalhe=(id,p)=>D.lancamentos.filter(l=>l[0]===id&&l[1]===p).map(([,,local,f,por,pc,kg])=>`${local||'?'}: ${[f?por?`${n(f)} x ${n(por)}`:`${n(f)} fardo(s)/caixa(s)`:'',pc?`${n(pc)} pacote(s)/un`:'',kg?`${n(kg)} kg`:''].filter(Boolean).join(' + ')||'zero'}`);
 function quantidade(e,[id,p,total,un,pend]){const td=el('td',null,'q'),txt=el('span',`${total||!pend?n(total)+' '+uni(un):''}`);td.append(txt);if(pend)td.append(el('div','falta converter: '+pend,'al'),botao('Converter',()=>ensinar(td,p,un,pend),'mini p'),' ');
  const bt=botao('Corrigir',()=>{const f=el('form'),i=el('input'),ok=el('button','Salvar','p mini'),nao=botao('Cancelar',desenha,'mini');i.type='number';i.step='any';i.min=0;i.required=true;i.value=total;i.setAttribute('aria-label',`Total de ${p} em ${uni(un)}`);
   f.append(i,' ',ok,' ',nao);f.onsubmit=ev=>{ev.preventDefault();agir({acao:'corrigir',id,produto:p,total:i.value},'Contagem corrigida.')};td.textContent='';td.append(f);i.focus()},'mini');td.append(' ',bt);return td}

@@ -1,6 +1,6 @@
 // endereço da gravação (Google Apps Script), preenchido na instalação
 const API=window.API_URL||'';
-const LOCAIS=['Loja','Depósito','Câmara fria','Outros'],CAMPOS=['fardos','pacotes','quilos','por'],PADARIAS={C:'Cristóvão Colombo',S:'Soberana'};
+const LOCAIS=['Loja','Depósito','Câmara fria','Outros'],PADARIAS={C:'Cristóvão Colombo',S:'Soberana'};
 const $=i=>document.getElementById(i);
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 // nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
@@ -25,7 +25,7 @@ const calc=x=>converter(PR.get(x.produto)||{un:'',f:0,w:0},x);
 const de=n=>itens.filter(x=>x.produto===n);
 function total(n){const s={},pend=[];de(n).forEach(x=>{const c=calc(x);s[c.un]=r3((s[c.un]||0)+c.total);pend.push(...c.pend)});
  return[...Object.entries(s).filter(([u,v])=>v||!pend.length).map(([u,v])=>fmt(v)+' '+UN[u]),...pend].join(' + ')}
-const desc=x=>[x.fardos?`${x.fardos} fardo(s)/caixa(s)${x.por?' de '+fmt(x.por):''}`:'',x.pacotes?`${x.pacotes} pacote(s)/un`:'',x.quilos?`${fmt(x.quilos)} kg`:''].filter(Boolean).join(' + ')||'zero';
+const desc=x=>[x.fardos?(x.por?`${x.fardos} x ${fmt(x.por)} ${UN[(PR.get(x.produto)||{}).un||'UN']}`:`${x.fardos} fardo(s)/caixa(s)`):'',x.pacotes?`${x.pacotes} ${(PR.get(x.produto)||{}).un==='PC'?'peça(s)':'und'}`:'',x.quilos?`${fmt(x.quilos)} kg`:''].filter(Boolean).join(' + ')||'zero';
 function linha(x,comNome){const d=el('div',null,'l'),t=el('div');if(comNome)t.append(el('div',lim(x.produto)));t.append(el('small',`${x.local}: ${desc(x)}`));
  d.append(t,botao('Apagar',()=>{itens=itens.filter(y=>y.id!==x.id);salvarItens();render()}));return d}
 const grupos=()=>info.grupos.length?info.grupos:[];
@@ -41,15 +41,28 @@ function lista(){const w=norm($('q').value).split(/\s+/).filter(Boolean),box=$('
  if(!todos&&achou.length>30)box.append(botao(`Mostrar os ${achou.length}`,()=>{todos=true;lista()}));
  if(!achou.length)box.append(el('p','Nada encontrado. Anote o nome no campo de problemas abaixo.','mut'))}
 const locais=()=>chips($('locais'),LOCAIS.map(l=>[l,l]),local,v=>{local=v;locais();prev()});
-const ver=()=>conferir(atual,Object.fromEntries(CAMPOS.map(k=>[k,$(k).value])),local,de(atual.n));
+// opções do produto: o que veio nas notas (sem elas, a unidade do cadastro)
+const opcoesDe=p=>p.op||[[p.un==='KG'?'Quilo':p.un==='PC'?'Peça':'Und',1,p.un==='KG'?'q':'p']];
+function ver(){const xs=[],av=new Set,p={...atual,f:0},zeros=[];let total=0,un=atual.un||'UN';
+ for(const[i,[rot,k,t]]of opcoesDe(atual).entries()){const v=$('o'+i).value.trim();if(v==='')continue;
+  const r=conferir(p,t==='f'?{fardos:v,por:String(k).replace('.',',')}:t==='q'?{quilos:v}:{pacotes:v},local,de(atual.n));
+  if(r.e)return{e:rot+': '+r.e.replace(/^[^:]+: /,'')};
+  if(!(r.x.fardos||r.x.pacotes||r.x.quilos)){zeros.push(r);continue}
+  xs.push(r.x);total=r3(total+r.total);r.av.forEach(a=>av.add(a))}
+ if(!xs.length){if(!zeros.length)return{vazio:1};return{xs:[zeros[0].x],av:zeros[0].av,total:0,un}}
+ const teto=Math.max(un==='UN'?1000:100,10*(atual.min||0));if(total>teto&&![...av].some(a=>a.startsWith('Quantidade muito alta')))av.add('Quantidade muito alta: '+fmt(total)+' '+UN[un]);
+ return{xs,av:[...av],total,un}}
 function prev(){if(!atual)return;const r=ver();confirma='';$('salvar').textContent='Salvar';
- $('prev').textContent=r.vazio?'':r.e?r.e:'Total: '+[r.total||!r.pend.length?fmt(r.total)+' '+UN[r.un]:'',...r.pend].filter(Boolean).join(' + ');
+ [...$('opcoes').children].forEach((d,i)=>d.classList.toggle('on',+$('o'+i).value.replace(',','.')>0));
+ $('prev').textContent=r.vazio?'':r.e?r.e:'Total: '+fmt(r.total)+' '+UN[r.un];
  const a=$('avisos');a.hidden=!(r.av&&r.av.length);a.textContent=a.hidden?'':r.av.join(' · ');$('salvar').disabled=!!(r.vazio||r.e)}
-function abrir(p){if(vencido())return render();atual=p;const u=UN[p.un||'UN'];$('busca').hidden=true;$('form').hidden=false;$('nome').textContent=lim(p.n);
- $('info').textContent=[p.f?`1 fardo ou caixa = ${fmt(p.f)} ${u}`:'',p.w?`1 pacote = ${fmt(p.w)} kg`:''].filter(Boolean).join(' · ')||'Pode contar normalmente.';
- CAMPOS.forEach(k=>$(k).value='');$('rpacotes').hidden=!temPacote(p);$('rquilos').hidden=!temQuilo(p);$('rpor').hidden=true;
- $('lpacotes').textContent=p.un==='PC'?'Peças soltas':p.tipo==='mp'?'Pacotes ou unidades soltas':'Unidades soltas';
- $('lpor').textContent=p.un==='KG'?'Quantos quilos vêm neste fardo':'Quantas unidades vêm neste fardo';locais();prev();render();scrollTo(0,0)}
+function opcoes(p){const box=$('opcoes');box.textContent='';opcoesDe(p).forEach(([rot,,t],i)=>{const d=el('div',null,'op'),c=el('div'),inp=el('input');
+ inp.id='o'+i;inp.inputMode=t==='q'?'decimal':'numeric';inp.placeholder='0';inp.setAttribute('aria-label',lim(rot));inp.oninput=prev;
+ const soma=n=>{const v=+inp.value.replace(',','.')||0;inp.value=String(r3(Math.max(0,v+n))).replace('.',',');prev()};
+ const menos=botao('−',()=>soma(-1)),mais=botao('+',()=>soma(1));menos.setAttribute('aria-label','Menos '+lim(rot));mais.setAttribute('aria-label','Mais '+lim(rot));
+ c.append(menos,inp,mais);d.append(el('b',rot),c);box.append(d)})}
+function abrir(p){if(vencido())return render();atual=p;$('busca').hidden=true;$('form').hidden=false;$('nome').textContent=lim(p.n);
+ $('info').textContent='Ponha quantos tem de cada. Pode misturar.';opcoes(p);locais();prev();render();scrollTo(0,0)}
 function fechar(){atual=null;$('form').hidden=true;$('busca').hidden=false;$('q').value='';render()}
 function travar(){document.body.style.pointerEvents='none';setTimeout(()=>document.body.style.pointerEvents='',600)}
 function render(){if(!info)return;lista();
@@ -73,12 +86,10 @@ $('enviar').onclick=()=>{const quem=$('quem').value.trim();if(!quem){aviso('Escr
  const fila=ler_loja('fila',[]);fila.push({t:token,envio:{id:id(),quem,obs:$('nota').value.trim(),lancamentos:itens}});gravar('fila',fila);
  if(semEspaco){aviso('Não consegui guardar neste aparelho. Não feche a página e avise o responsável.');return}
  itens=[];salvarItens();$('nota').value='';fechar();aviso('Enviando…');scrollTo(0,0);esvaziarFila()};
-CAMPOS.forEach(i=>$(i).oninput=prev);
-$('outro').onclick=()=>{$('rpor').hidden=!$('rpor').hidden;$('por').value='';prev()};
 $('salvar').onclick=()=>{const r=ver(),p=atual;if(!p||r.vazio||r.e)return;
  const c=r.av.join();if(c&&confirma!==c){confirma=c;pediu=Date.now();$('salvar').textContent='Conferi, salvar mesmo assim';return}
  if(c&&Date.now()-pediu<1000)return;
- itens.push({id:id(),em:new Date().toISOString(),produto:p.n,local,...r.x});salvarItens();travar();fechar();
+ r.xs.forEach(x=>itens.push({id:id(),em:new Date().toISOString(),produto:p.n,local,...x}));salvarItens();travar();fechar();
  if(semEspaco)aviso('Atenção: este aparelho não está guardando. Envie antes de fechar a página.')};
 $('voltar').onclick=fechar;$('q').oninput=()=>{todos=false;lista()};
 $('quem').oninput=()=>gravar('quem',$('quem').value);$('nota').oninput=()=>gravar(chave('nota'),$('nota').value);

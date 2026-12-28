@@ -29,6 +29,8 @@ button.p{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weig
 .marcar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.marcar button{font-size:15px;padding:8px 12px}.marcar button.on{background:var(--fg);color:var(--bg)}#links button{margin-right:6px}
 [hidden]{display:none!important}
 a{color:var(--ac)}textarea{margin-bottom:0}
+.op{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}.op.on{border-color:var(--ac)}.op>b{min-width:0}
+.op>div{display:flex;gap:4px;align-items:center;flex:0 0 auto}.op button{width:46px;height:46px;padding:0;font-size:24px}.op input{width:76px;padding:9px 4px;text-align:center;font-weight:700}
 </style></head><body>
 <main>
 <h1 id="h1">Contagem de estoque</h1>
@@ -51,12 +53,7 @@ a{color:var(--ac)}textarea{margin-bottom:0}
 <h2 id="nome"></h2>
 <p class="mut" id="info"></p>
 <div class="chips" id="locais"></div>
-<p class="mut">Preencha só o que tiver. Pode misturar.</p>
-<div class="row" id="rfardos"><label>Fardos ou caixas fechados<input id="fardos" inputmode="numeric" placeholder="0"></label></div>
-<div class="row" id="rpacotes"><label><span id="lpacotes"></span><input id="pacotes" inputmode="numeric" placeholder="0"></label></div>
-<div class="row" id="rquilos"><label>Quilos soltos<input id="quilos" inputmode="decimal" placeholder="0"></label></div>
-<button id="outro" type="button" style="font-size:14px;margin-bottom:8px">Fardo de tamanho diferente?</button>
-<div class="row" id="rpor" hidden><label><span id="lpor"></span><input id="por" inputmode="decimal"></label></div>
+<div id="opcoes"></div>
 <div class="tot" id="prev"></div><div class="warn" id="avisos" hidden></div>
 <button class="p" id="salvar">Salvar</button>
 <div class="row" style="margin:8px 0 0"><button id="voltar" style="flex:1">Voltar</button></div>
@@ -69,5 +66,5 @@ a{color:var(--ac)}textarea{margin-bottom:0}
 </main>
 <script src="config.js"></script>
 <script src="regras.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body></html>
