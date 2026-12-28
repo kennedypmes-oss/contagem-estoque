@@ -40,6 +40,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 #folha th{background:#d9d9d9;text-align:center;font-size:11.5px}#folha th.dt{font-size:14px}#folha tbody tr:nth-child(even) td{background:#eee}
 #folha th.tit{border:0;background:none;text-align:left;font-size:12px;font-weight:400;padding:0 0 6px}#folha th.tit b{font-size:16px;margin-right:14px}
 #folha .g{border-left:2.5px solid #000}#folha td.min{text-align:center;font-weight:700}#folha small{font-size:10px}#folha .nome{margin-left:24px}}
+.jeito{margin:4px 0 8px;font-size:.92em;opacity:.85}
 </style></head><body><main>
 <h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="inicio.html">Início</a> · <a href="comparar.html">Comparar cotações</a> · <a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
@@ -205,7 +206,7 @@ function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const
  box.append(t)}
 // Coca-Cola e Ambev são pedidas pelo aplicativo delas
 const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
-let CONT={};
+let CONT={},PERF={};
 const paraVendedor=x=>lim(x.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|BEB|SUCO|CERV), */,''));
 const fone=v=>{const d=v.replace(/\D/g,'').replace(/^0+/,'');return d.length===10||d.length===11?'55'+d:d};
 function mensagem(f,linhas,pd){const h=new Date().getHours(),v=(CONT[f]||{}).v;
@@ -227,7 +228,10 @@ function cartao(f,linhas,pd,pedidos){const c=el('section',null,'card'),a=el('tex
  // abre o WhatsApp já no toque, para o navegador não bloquear a janela
  zap.onclick=()=>{const z=fone(num.value);window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');registra();guarda()};
  cp.onclick=()=>{registra();const fim=()=>cp.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
- c.append(el('h2','Cotação: '+lim(f)),dd,a,bts);return c}
+ c.append(el('h2','Cotação: '+lim(f)),...jeito(f),dd,a,bts);return c}
+// jeito de cada fornecedor, guardado na aba Perfis da planilha
+function jeito(f){const p=PERF[f];if(!p)return[];const[,tipo,quando,como,cuidado]=p;
+ return[el('p',[tipo,quando,como,cuidado].filter(Boolean).join(' · '),'jeito')]}
 function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value,por={},app={},sem=[],ja=[],porI={},d7=new Date();d7.setDate(d7.getDate()-7);const ha7=isoD(d7);
  itens().forEach(([nome,v])=>{const l=v.q>0?`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`:paraVendedor(nome);if(!v.f.length)sem.push(nome);
   v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l);(porI[f]=porI[f]||[]).push([nome,v.q||'',v.u])});
@@ -269,6 +273,7 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
   p.s=[...s].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));return p}).sort((a,b)=>a.n.localeCompare(b.n));
  SUP={};D.forEach(p=>p.s.forEach(([f,v])=>{if(v)(SUP[cat(p)]||(SUP[cat(p)]=new Set)).add(f)}));
  CONT=Object.fromEntries((r.contatos||[]).map(([f,v,z])=>[f,{v,z}]));
+ PERF=Object.fromEntries((r.perfis||[]).map(x=>[x[0],x.slice(1)]));
  TODOS=[...new Set([...r.fornecedores,...D.flatMap(p=>p.s.map(x=>x[0]))])].sort((a,b)=>a.localeCompare(b));
  $('sub').textContent=`Notas das duas padarias carregadas até ${ult?dm(ult):'—'}. Contagens enviadas pelo celular.`}
 const API=window.API_URL;let SENHA='';
