@@ -25,6 +25,15 @@ textarea{width:100%;min-height:150px;font:14px/1.4 system-ui;background:var(--bg
 thead th{font-size:14px}thead tr+tr th{top:28px}
 :root{--wk:rgba(45,95,158,.11)}@media(prefers-color-scheme:dark){:root{--wk:rgba(134,173,224,.12)}}
 .vende{font-size:.75rem;max-width:11rem;opacity:.8}
+#folha{display:none}
+@page{size:A4 landscape;margin:10mm 9mm 12mm;@bottom-right{content:"Pagina " counter(page) " de " counter(pages);font-size:8pt}}
+@media print{body{background:#fff}body>*{display:none!important}body>#folha{display:block!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#folha table{width:calc(100% - 3px);margin-left:1px;table-layout:fixed;border-collapse:collapse;font:14px Arial,Helvetica,sans-serif;white-space:normal}
+#folha thead{display:table-header-group}#folha tr{break-inside:avoid}#folha tbody tr{height:25px}
+#folha th,#folha td{position:static;border:1px solid #666;padding:1px 5px;background:#fff;color:#000;text-align:left;overflow:hidden}
+#folha th{background:#d9d9d9;text-align:center;font-size:11.5px}#folha th.dt{font-size:14px}#folha tbody tr:nth-child(even) td{background:#eee}
+#folha th.tit{border:0;background:none;text-align:left;font-size:12px;font-weight:400;padding:0 0 6px}#folha th.tit b{font-size:16px;margin-right:14px}
+#folha .g{border-left:2.5px solid #000}#folha td.min{text-align:center;font-weight:700}#folha small{font-size:10px}#folha .nome{margin-left:24px}}
 </style></head><body><main>
 <h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="inicio.html">Início</a> · <a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
@@ -34,6 +43,7 @@ thead th{font-size:14px}thead tr+tr th{top:28px}
 <div class="cats" id="cats" role="group" aria-label="Grupos de produto"></div>
 <div class="mu leg">Estoque comparado ao mínimo:<span class="s1">abaixo</span><span class="s2">no mínimo ou pouco acima</span><span class="s3">bom</span><span class="s4">muito acima</span></div>
 <div class="mu leg">Cor do fornecedor, por quantas vezes compramos o produto com ele:<span style="background:#2d5f9e;color:#fff">mais</span><span style="background:#86ade0;color:#000">médio</span><span style="background:#cfe0f5;color:#000">pouco</span><span>nunca (vende o mesmo tipo)</span></div><div id="lista"></div><div id="saida"></div></div></main>
+<div id="folha"></div>
 <footer id="rodape" hidden><button class="p" id="gerar">Montar cotações</button></footer>
 <script src="config.js"></script>
 <script>
@@ -134,7 +144,19 @@ function desenha(){const f=$('forn').value,b=lim($('busca').value).toLowerCase()
  const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);const bar=el('div',null,'fil'),md=el('button',`Marcar para cotar os ${L.length} da tela`),dm_=el('button','Desmarcar todos');md.type=dm_.type='button';
  md.onclick=()=>{VIS.forEach(p=>pedido(p).m=true);salva();desenha()};
  dm_.onclick=()=>{ped={};salva();$('saida').textContent='';desenha()};
- bar.append(md,dm_);box.append(bar,el('div',`${L.length} produtos`,'mu'),rol)}
+ const im=el('button','Imprimir folha');im.type='button';im.onclick=()=>{folha();window.print()};
+ bar.append(md,dm_,im);box.append(bar,el('div',`${L.length} produtos`,'mu'),rol)}
+// folha em papel (plano B): os produtos dos filtros da tela, com o mínimo e três semanas para anotar
+function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const t=el('table'),cg=el('colgroup');
+ [33,7,10,10,10,10,10,10].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
+ const h=t.createTHead(),th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e);return e};
+ const grupo=[...CATS.map(x=>x[0]),'Outros'].filter(c=>marc.has(c)).join(', '),forn=$('forn').value;
+ th(h.insertRow(),null,'tit',8).append(el('b','Estoque e pedido'+(grupo?' - '+lim(grupo):'')+(forn?' - '+lim(forn):'')),el('span',`Padaria: ${pd?{C:'Cristovao Colombo',S:'Soberana'}[pd]:'as duas'}`),el('span','Nome: ______________________','nome'));
+ const h1=h.insertRow(),h2=h.insertRow(),datas=[0,7,14].map(k=>{const d=new Date();d.setDate(d.getDate()+k);return d.toLocaleDateString('pt-BR')});
+ th(h1,'Produto','',0,2);th(h1,'Minimo','',0,2);datas.forEach(d=>{th(h1,d,'g dt',2);th(h2,'Estoque','g');th(h2,'Pedido')});
+ const tb=t.createTBody();[...VIS].sort((a,b)=>lim(a.n).localeCompare(lim(b.n))).forEach(p=>{const tr=tb.insertRow(),nm=el('td',lim(p.n)+' '),m=minimoDe(p);
+  nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?n(m):'','min'));for(let i=0;i<3;i++)tr.append(el('td',null,'g'),el('td'))});
+ box.append(t)}
 // Coca-Cola e Ambev são pedidas pelo aplicativo delas
 const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
 let CONT={};
