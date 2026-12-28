@@ -100,7 +100,7 @@ function mostrar(dados){info=dados;P=dados.produtos;PR=new Map(P.map(p=>[p.n,p])
  $('conta').hidden=false;$('quem').value=ler_loja('quem','');$('nota').value=ler_loja(chave('nota'),'');
  aviso((PADARIAS[info.padaria]?'Padaria '+PADARIAS[info.padaria]+'. ':'')+'Pode contar. Prazo: até '+new Date(info.contarAte).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'.');deps();render()}
 async function abrirLink(){const guardado=ler_loja(chave('lista'),null);if(guardado)mostrar(guardado);
- try{const d=await api({acao:'lista',t:token});gravar(chave('lista'),d);if(!guardado)mostrar(d)}
+ try{const d=await api({acao:'lista',t:token});gravar(chave('lista'),d);if(!guardado||!guardado.produtos.some(p=>p.op))mostrar(d)}
  catch(x){if(x.doServidor){if(!guardado)aviso(x.message)}else if(!guardado)aviso('Sem internet. Abra este link uma primeira vez com internet.')}
  esvaziarFila()}
 
