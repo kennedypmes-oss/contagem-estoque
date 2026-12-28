@@ -29,11 +29,17 @@ const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:3}),rs=v=>v.toLocaleS
 const API=window.API_URL;let SENHA='',D=null;
 async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify({senha:SENHA,...c}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
 const botao=(t,f,c)=>{const b=el('button',t,c);b.type='button';b.onclick=f;return b};
-async function carregar(){const r=await api({acao:'comparar'});
+let fila=Promise.resolve(),pend=0;const QT={},ZAP=new Set;
+async function carregar(){await fila;const r=await api({acao:'comparar'});
  r.env=r.enviadas.map(([id,data,f,pad,p,q,un])=>({data,f,pad,p,q:+q||0,un}));
  r.res=r.respostas.map(([id,data,f,pad,p,marca,emb,tam,med,fardo,preco,de,prazo,pag,obs,pedir,fechado])=>({id,data,f,pad,p,marca,emb,tam:+tam||0,med,fardo:+fardo||0,preco:+preco,de,prazo,pag,obs,pedir:+pedir||0,fechado}));
  D=r;desenha()}
-async function agir(corpo,msg){$('st').textContent='Salvando…';try{await api(corpo);await carregar();$('st').textContent=msg}catch(e){$('st').textContent='Não deu certo: '+e.message}}
+// gravações em ordem, sem esperar a planilha para mostrar a mudança
+function gravar(corpo,msg){$('st').textContent='Salvando…';pend++;fila=fila.then(()=>api(corpo)).then(()=>{if(!--pend)$('st').textContent=msg},async e=>{pend--;$('st').textContent='Não deu certo: '+e.message;try{const r=fila;fila=Promise.resolve();await carregar();fila=r}catch(x){}})}
+const qtd=(p,pad)=>{const a=D.res.find(y=>y.p===p&&y.pad===pad&&y.pedir&&!y.fechado);return a?a.pedir:QT[p+'|'+pad]||1};
+function escolher(x){const v=qtd(x.p,x.pad);D.res.forEach(y=>{if(y.p===x.p&&y.pad===x.pad&&!y.fechado)y.pedir=0});x.pedir=v;QT[x.p+'|'+x.pad]=v;
+ const r=document.querySelector('.rol'),t=r&&r.scrollTop,l=r&&r.scrollLeft;desenha();const n=document.querySelector('.rol');if(n){n.scrollTop=t;n.scrollLeft=l}gravar({acao:'escolher',id:x.id,pedir:v},'Escolha salva.')}
+async function agir(corpo,msg){await fila;$('st').textContent='Salvando…';try{await api(corpo);await carregar();$('st').textContent=msg}catch(e){$('st').textContent='Não deu certo: '+e.message}}
 // preço por kg, litro ou unidade, para comparar embalagens diferentes
 function base(x){const un=x.de==='fardo'?(x.fardo?x.preco/x.fardo:null):x.preco;if(un==null)return null;
  if(x.med==='un')return{v:un/(x.tam||1),m:'un'};if(!x.tam||!x.med)return{v:un,m:'un'};
@@ -44,7 +50,7 @@ const falta=x=>[x.marca?'':'marca',x.tam&&x.med?'':'peso',x.fardo?'':'quantos na
 const descEmb=x=>[x.emb,x.tam&&x.med?n(x.tam)+' '+x.med:''].filter(Boolean).join(' ')+(x.fardo>1?` - caixa/fardo com ${n(x.fardo)}`:x.fardo===1?' - avulso':'');
 const daLoja=x=>!$('pad').value||!x.pad||x.pad===$('pad').value;
 function opcao(x,best){const b=base(x),d=el('div',null,'op'+(best?' best':'')+(x.pedir&&!x.fechado?' sel':'')),lb=el('label'),r=el('input');r.type='radio';r.name='e'+x.p+x.pad;r.checked=!!x.pedir&&!x.fechado;r.disabled=!!x.fechado;
- r.onchange=()=>agir({acao:'escolher',id:x.id,pedir:x.pedir||1},'Escolha salva.');lb.append(r,' '+lim(x.marca||'sem marca'));
+ r.onchange=()=>escolher(x);lb.append(r,' '+lim(x.marca||'sem marca'));
  d.append(lb,el('div',lim(descEmb(x))),el('div',rs(x.preco)+(porFardo(x)?(x.de==='fardo'?' a caixa':' a unidade'):''),'val'));
  if(b){const l=el('div',`${rs(b.v)} / ${b.m}`);if(best)l.append(el('span','mais barato','tag'));d.append(l)}
  if(x.obs)d.append(el('div',x.obs,'mu'));const fa=falta(x);if(fa)d.append(el('div','falta: '+fa,'av'));
@@ -72,16 +78,17 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
   forns.forEach(f=>{const td=el('td'),l=doProd.filter(x=>x.f===f);l.forEach(x=>{const b=base(x);td.append(opcao(x,!!b&&b.m===med&&b.v===min&&bs.filter(y=>y.m===med).length>1))});
    if(!l.length)td.append(el('div',env.some(x=>x.f===f&&x.p===p&&x.pad===pad)?'sem resposta':'não pedido','mu'));lancar(td,p,f,pad);tr.append(td)});
   const q=el('td',null,'q'),esc=doProd.find(x=>x.pedir&&!x.fechado);if(esc){const i=el('input');i.type='number';i.min=0;i.value=esc.pedir;i.setAttribute('aria-label','Quantidade a pedir de '+p);
-   i.onchange=()=>agir({acao:'escolher',id:esc.id,pedir:i.value},'Quantidade salva.');q.append(i,el('div',porFardo(esc)?'caixas/fardos':'unidades','mu'))}else q.append(el('div','escolha um','mu'));tr.append(q)});
+   // não redesenha a tabela: o toque seguinte (em outra opção) não se perde
+   i.onchange=()=>{const v=Math.max(0,+i.value||0);esc.pedir=v;if(v)QT[p+'|'+pad]=v;gravar({acao:'escolher',id:esc.id,pedir:v},'Quantidade salva.');if(v)pedidos(D.res.filter(daLoja));else setTimeout(desenha)};q.append(i,el('div',porFardo(esc)?'caixas/fardos':'unidades','mu'))}else q.append(el('div','escolha um','mu'));tr.append(q)});
  rol.append(t);box.append(rol);pedidos(res)}
 function pedidos(res){const box=$('pedidos');box.textContent='';const por={};res.filter(x=>x.pedir&&!x.fechado).forEach(x=>(por[x.f+'|'+x.pad]=por[x.f+'|'+x.pad]||[]).push(x));
  Object.values(por).forEach(l=>{const f=l[0].f,pad=l[0].pad,c=el('section',null,'card'),total=l.reduce((s,x)=>s+venda(x)*x.pedir,0),ct=D.contatos.find(y=>y[0]===f)||[f,'',''];
   const msg=`Olá${ct[1]?', '+ct[1]:''}! Segue o pedido da ${pad==='S'?'Soberana Padaria e Confeitaria':pad==='C'?'Padaria Bio Pão (Cristóvão Colombo)':'Padaria Bio Pão e Soberana'}:\n\n`+
    l.map((x,i)=>`${i+1}. ${lim(x.p.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|BEB|SUCO|CERV), */,''))}${x.marca?' - '+x.marca:''} ${descEmb(x)}: ${n(x.pedir)} ${porFardo(x)?'caixa(s)/fardo(s)':'unidade(s)'} a ${rs(venda(x))}`).join('\n')+`\n\nTotal: ${rs(total)}\nPode confirmar, por favor? Obrigado!`;
   const a=el('textarea');a.value=msg;a.setAttribute('aria-label','Pedido para '+f);
-  const zap=botao('Enviar pedido no WhatsApp',()=>{const z=String(ct[2]||'').replace(/\D/g,'');window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');zap.hidden=true;conf.hidden=false},'p');
+  const zap=botao('Enviar pedido no WhatsApp',()=>{const z=String(ct[2]||'').replace(/\D/g,'');window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');ZAP.add(msg);zap.hidden=true;conf.hidden=false},'p');
   // só marca como fechado depois que a pessoa confirma que a mensagem saiu
-  const conf=botao('Marcar como pedido enviado',()=>{conf.disabled=true;agir({acao:'fechar',ids:l.map(x=>x.id)},'Pedido guardado na planilha.')});conf.hidden=true;
+  const conf=botao('Marcar como pedido enviado',()=>{conf.disabled=true;agir({acao:'fechar',ids:l.map(x=>x.id)},'Pedido guardado na planilha.')});conf.hidden=!ZAP.has(msg);zap.hidden=ZAP.has(msg);
   c.append(el('b',`Pedido ${lim(f)}${!$('pad').value&&pad?' - '+(pad==='C'?'Cristovao':'Soberana'):''}`),el('div',`${l.length} produto(s) - ${rs(total)}`),a,zap,' ',conf);box.append(c)})}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
  try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}
