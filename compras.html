@@ -272,7 +272,9 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  r.contagens.forEach(([d,quem,nome,t,un,sem,pd])=>prod(nome).k.push([d,t,un,quem,sem,pd||'']));
  (r.cotacoes||[]).forEach(([d,nome,f,pr,pd])=>prod(nome).q.push([d,f,pr,pd]));
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
- D=[...P.values()].filter(p=>p.c.length||p.e.length||p.k.length).map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.min={C:c[2]||null,S:c[3]||null}}
+ // todo produto do cadastro aparece, mesmo sem compra ou contagem
+ cad.forEach((x,n)=>prod(n));
+ D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.min={C:c[2]||null,S:c[3]||null}}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});
