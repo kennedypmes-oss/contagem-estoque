@@ -16,7 +16,7 @@ th{position:sticky;top:0;background:var(--hd);z-index:2;min-width:200px}th.pr,td
 .ped{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.ped .card{flex:1;min-width:280px}textarea{width:100%;min-height:120px;font:13px/1.4 system-ui;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;margin:6px 0}
 :root{--fe:#dde5ef}@media(prefers-color-scheme:dark){:root{--fe:#1d2733}}
 tr.fe td,tr.fe td.pr{background:var(--fe)}tr.fe .op.best{background:none}tr.sep td{background:var(--hd);font-weight:700}
-#impresso{display:none}@media print{body{background:#fff;color:#000}main{padding:0}main>*{display:none!important}main>#impresso{display:block!important}#impresso table{width:100%;margin:4px 0 16px}#impresso th,#impresso td{position:static;min-width:0;border:1px solid #999;padding:3px 6px;background:none;color:#000}#impresso section{break-inside:avoid}#impresso .d{text-align:right;white-space:nowrap}@page{margin:12mm}}
+.del{margin-top:6px;font-size:14px;padding:5px 12px}#impresso{display:none}@media print{body{background:#fff;color:#000}main{padding:0}main>*{display:none!important}main>#impresso{display:block!important}#impresso table{width:100%;margin:4px 0 16px}#impresso th,#impresso td{position:static;min-width:0;border:1px solid #999;padding:3px 6px;background:none;color:#000}#impresso section{break-inside:avoid}#impresso .d{text-align:right;white-space:nowrap}@page{margin:12mm}}
 </style></head><body><main>
 <h1>Comparar cotações</h1><div><a href="inicio.html">Início</a> · <a href="compras.html">Compras e cotação</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
@@ -77,9 +77,11 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
  let sep=false;const tb=t.createTBody();[...linhas.values()].sort((a,b)=>!!feito(a)-!!feito(b)||lim(a[0]).localeCompare(lim(b[0]))).forEach(([p,pad])=>{const fe=feito([p,pad]);
   if(fe&&!sep){sep=true;const c=tb.insertRow();c.className='sep';const d=c.insertCell();d.colSpan=forns.length+2;d.textContent='Pedidos já enviados'}
   const tr=tb.insertRow(),nm=el('td',null,'pr'),doProd=res.filter(x=>x.p===p&&x.pad===pad);if(fe)tr.className='fe';
+  // excluir em dois toques
+  let tm;const tem=D.res.some(x=>x.p===p&&x.pad===pad&&x.fechado),rot='Excluir',xb=botao(rot,()=>{if(!tm){xb.textContent=tem?'Excluir mesmo? Apaga o pedido enviado':'Excluir mesmo?';tm=setTimeout(()=>{tm=0;xb.textContent=rot},5000);return}clearTimeout(tm);xb.disabled=true;agir({acao:'apagarcotacao',produto:p,padaria:pad},'Produto excluído da comparação.')},'mini del');
   nm.append(el('b',lim(p)));if(!$('pad').value&&pad)nm.append(el('div',pad==='C'?'Cristovao':'Soberana','mu'));
   const pq=env.find(x=>x.p===p&&x.pad===pad&&x.q);if(pq)nm.append(el('div',`cotado: ${n(pq.q)} ${String(pq.un).toLowerCase()}`,'mu'));
-  const u=D.ultimos[p];nm.append(el('div',u?`último pago: ${rs(u[2])} / ${String(D.unidades[p]||'UN').toLowerCase()} (${lim(u[1])} ${dm(u[0])})`:'sem compra anterior','mu'));tr.append(nm);
+  const u=D.ultimos[p];nm.append(el('div',u?`último pago: ${rs(u[2])} / ${String(D.unidades[p]||'UN').toLowerCase()} (${lim(u[1])} ${dm(u[0])})`:'sem compra anterior','mu'));nm.append(xb);tr.append(nm);
   // o mais barato só compara preços na mesma medida
   const bs=doProd.map(base).filter(Boolean),med=['kg','L','un'].sort((a,b)=>bs.filter(x=>x.m===b).length-bs.filter(x=>x.m===a).length)[0],min=Math.min(...bs.filter(x=>x.m===med).map(x=>x.v));
   forns.forEach(f=>{const td=el('td'),l=doProd.filter(x=>x.f===f);l.forEach(x=>{const b=base(x);td.append(opcao(x,!!b&&b.m===med&&b.v===min&&bs.filter(y=>y.m===med).length>1))});
