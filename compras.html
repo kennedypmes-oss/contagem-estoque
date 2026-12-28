@@ -35,7 +35,7 @@ thead th{font-size:14px}thead tr+tr th{top:28px}
 #folha th.tit{border:0;background:none;text-align:left;font-size:12px;font-weight:400;padding:0 0 6px}#folha th.tit b{font-size:16px;margin-right:14px}
 #folha .g{border-left:2.5px solid #000}#folha td.min{text-align:center;font-weight:700}#folha small{font-size:10px}#folha .nome{margin-left:24px}}
 </style></head><body><main>
-<h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="inicio.html">Início</a> · <a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
+<h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="inicio.html">Início</a> · <a href="comparar.html">Comparar cotações</a> · <a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div><div id="tela" hidden>
 <div class="fil"><select id="forn" aria-label="Fornecedor"></select><select id="pad" aria-label="Padaria"><option value="C">Padaria: Cristóvão Colombo</option><option value="S">Padaria: Soberana</option><option value="">As duas juntas (soma)</option></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
@@ -164,12 +164,14 @@ const paraVendedor=x=>lim(x.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|B
 const fone=v=>{const d=v.replace(/\D/g,'').replace(/^0+/,'');return d.length===10||d.length===11?'55'+d:d};
 function mensagem(f,linhas,pd){const h=new Date().getHours(),v=(CONT[f]||{}).v;
  return `${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}${v?', '+v:''}! Aqui é da ${LOJA[pd]}.\nPode fazer a cotação destes itens, por favor?\n\n${linhas.map((l,i)=>`${i+1}. ${l}`).join('\n')}\n\nPara cada item, informe:\n- preço por unidade ou por quilo\n- quantos vêm na caixa ou fardo\n- prazo de entrega\n- forma de pagamento\n\nObrigado!`}
-function cartao(f,linhas,pd){const c=el('section',null,'card'),a=el('textarea'),ct=CONT[f]||{v:'',z:''};a.setAttribute('aria-label','Mensagem para '+f);
+function cartao(f,linhas,pd,pedidos){const c=el('section',null,'card'),a=el('textarea'),ct=CONT[f]||{v:'',z:''};a.setAttribute('aria-label','Mensagem para '+f);
  const nome=el('input'),num=el('input'),ok=el('button','Guardar vendedor'),dd=el('div',null,'fil');ok.type='button';
  nome.placeholder='Nome do vendedor';nome.value=ct.v;nome.setAttribute('aria-label','Nome do vendedor de '+f);
  num.placeholder='WhatsApp com DDD';num.inputMode='tel';num.value=ct.z.replace(/^55/,'');num.setAttribute('aria-label','WhatsApp do vendedor de '+f);dd.append(nome,num,ok);
  const zap=el('button','Enviar pelo WhatsApp','p'),cp=el('button','Copiar mensagem'),bts=el('div',null,'fil');zap.type=cp.type='button';bts.append(zap,cp);
  const texto=()=>a.value=mensagem(f,linhas,pd);texto();
+ // guarda o que foi pedido a cada fornecedor, para comparar as respostas depois
+ const registra=()=>api({acao:'enviada',senha:SENHA,fornecedor:f,padaria:pd,itens:pedidos}).catch(x=>$('st').textContent='Não registrou a cotação enviada: '+x.message);
  const guarda=async()=>{const z=fone(num.value),v=nome.value.trim(),o=CONT[f]||{v:'',z:''};if(o.v===v&&o.z===z)return;
   if(z&&z.length<12){$('st').textContent='Número incompleto: escreva o DDD e o número.';return}
   CONT[f]={v,z};if(o.v!==v)texto();
@@ -177,19 +179,19 @@ function cartao(f,linhas,pd){const c=el('section',null,'card'),a=el('textarea'),
   catch(x){CONT[f]=o;$('st').textContent='Não guardou o vendedor: '+x.message}};
  ok.onclick=guarda;
  // abre o WhatsApp já no toque, para o navegador não bloquear a janela
- zap.onclick=()=>{const z=fone(num.value);window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');guarda()};
- cp.onclick=()=>{const fim=()=>cp.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
+ zap.onclick=()=>{const z=fone(num.value);window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');registra();guarda()};
+ cp.onclick=()=>{registra();const fim=()=>cp.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
  c.append(el('h2','Cotação: '+lim(f)),dd,a,bts);return c}
-function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value,por={},app={},sem=[],ja=[],d7=new Date();d7.setDate(d7.getDate()-7);const ha7=isoD(d7);
+function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value,por={},app={},sem=[],ja=[],porI={},d7=new Date();d7.setDate(d7.getDate()-7);const ha7=isoD(d7);
  itens().forEach(([nome,v])=>{const l=v.q>0?`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`:paraVendedor(nome);if(!v.f.length)sem.push(nome);
-  v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l)});
+  v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l);(porI[f]=porI[f]||[]).push([nome,v.q||'',v.u])});
   const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7).sort((a,b)=>a[2]-b[2])[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${rs(rec[2])} na ${lim(rec[1])} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
  if(!itens().length){out.append(el('div','Marque "cotar" em pelo menos um produto.','card'));}
  const aviso=(t,l)=>{const c=el('div',null,'card');c.append(el('h2',t));l.forEach(x=>c.append(el('div',x)));out.append(c)};
  if(ja.length)aviso('Já cotado nos últimos 7 dias (talvez não precise cotar de novo)',ja);
  if(sem.length)aviso('Sem fornecedor marcado',sem.map(lim));
  Object.keys(app).forEach(f=>aviso(`Pedir pelo aplicativo da ${lim(f)}`,app[f]));
- const fs=Object.keys(por).sort(),cards=fs.map(f=>cartao(f,por[f],pd));
+ const fs=Object.keys(por).sort(),cards=fs.map(f=>cartao(f,por[f],pd,porI[f]));
  // o WhatsApp não envia sozinho para vários: a fila abre um vendedor por toque
  if(fs.length>1){const c=el('div',null,'card'),bt=el('button',null,'p'),info=el('div',null,'mu'),feitos=new Set;bt.type='button';
   const falta=()=>fs.map((f,i)=>[f,cards[i]]).filter(([f,cd])=>!feitos.has(f)&&fone(cd.querySelector('input[inputmode=tel]').value).length>=12);
