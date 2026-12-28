@@ -13,7 +13,7 @@ const temPacote=p=>p.un!=='KG'||p.tipo==='mp';
 function converter(p,x){const un=p.un||'UN',fardo=x.por||p.f;let total=0;const pend=[];
  if(x.fardos){if(fardo)total+=x.fardos*fardo;else pend.push(fmt(x.fardos)+' fardo(s)/caixa(s)')}
  if(x.pacotes){if(un!=='KG')total+=x.pacotes;else if(p.w)total+=x.pacotes*p.w;else pend.push(fmt(x.pacotes)+' pacote(s)')}
- if(x.quilos){if(un==='KG')total+=x.quilos;else{const n=p.w?x.quilos/p.w:NaN;if(Math.abs(n-Math.round(n))<1e-6)total+=Math.round(n);else pend.push(fmt(x.quilos)+' kg')}}
+ if(x.quilos){if(un==='KG')total+=x.quilos;else if(p.w)total+=x.quilos/p.w;else pend.push(fmt(x.quilos)+' kg')}
  // vale o principal (fardo/caixa): sobra solta sem conversão fica registrada, mas fora do total
  const principal=pend.filter(t=>t.includes('fardo'));
  return{total:r3(total),pend:principal.length?principal:pend,un}}
