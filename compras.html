@@ -26,7 +26,7 @@ thead th{font-size:14px}thead tr+tr th{top:28px}
 :root{--wk:rgba(45,95,158,.11)}@media(prefers-color-scheme:dark){:root{--wk:rgba(134,173,224,.12)}}
 .vende{font-size:.75rem;max-width:11rem;opacity:.8}
 thead th{padding:3px 2px}thead tr+tr th{font-size:12.5px}thead th.cq{white-space:normal;width:1%}td.nm,th.nm{min-width:150px;max-width:190px;padding-left:6px}
-td.t{white-space:nowrap}td.cp{line-height:1.25}td.cp .mu{font-size:13px}td.mn input[type=number]{width:54px}
+td.t{white-space:nowrap}td.cp{line-height:1.25}.qn{white-space:nowrap}td.pp b{white-space:nowrap}form.aj{display:flex;flex-direction:column;gap:4px;margin-top:4px;font-size:13px}form.aj label{display:flex;flex-direction:column}form.aj input,form.aj select{font-size:14px;padding:3px 6px;border-radius:6px;max-width:170px}.al{color:var(--ac);font-size:13px}td.cp .mu{font-size:13px}td.mn input[type=number]{width:54px}
 td.pp{white-space:normal;min-width:84px;max-width:112px;overflow-wrap:anywhere}
 td.co{min-width:0;width:1%;white-space:normal;text-align:center}td.co button{white-space:nowrap}
 td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin:1px 2px 1px 0;white-space:nowrap}td.for select{max-width:96px}
@@ -63,6 +63,32 @@ const n2=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDig
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7),uni=u=>u.toLowerCase();
 let ped={};
+// embalagem como vem na nota: [palavra, plural, artigo]
+const PAL={UN:['unidade','unidades','a'],KG:['kg','kg','o'],CX:['caixa','caixas','a'],PC:['pacote','pacotes','o'],FD:['fardo','fardos','o'],BD:['balde','baldes','o'],SC:['saco','sacos','o'],DY:['display','displays','o'],GRF:['garrafa','garrafas','a'],FR:['frasco','frascos','o'],TP:['caixinha','caixinhas','a'],PT:['pote','potes','o'],BG:['bag','bags','o'],LT:['lata','latas','a'],GL:['galao','galoes','o'],BB:['bombona','bombonas','a'],RL:['rolo','rolos','o'],TB:['tablete','tabletes','o'],VD:['vidro','vidros','o'],ML:['milheiro','milheiros','o'],CT:['cento','centos','o'],CN:['cento','centos','o']};
+const pal=u=>PAL[u]||['embalagem','embalagens','a'];
+let EB={p:{},f:{},d:{},t:{},n:{}},ORIG={};
+// a tabela de embalagens usa o nome de origem, mesmo depois de o produto ser renomeado
+const origem=n=>{let x=n;for(let i=0;i<5&&ORIG[x];i++)x=ORIG[x];return x};
+const hk=s=>{let x=0;for(const c of s)x=(x*31+c.codePointAt(0))%1679616;return x.toString(36).padStart(4,'0')};
+function lerEmb(s,novas){const [fs='',tb='',tam='']=String(s||'').split('~');EB={p:{},f:{},d:{},t:{},n:{}};const F=fs.split('|');
+ tb.split(';').filter(Boolean).forEach(g=>{const [cab,l]=g.split(':'),[u,k]=cab.split(',');l.split(' ').forEach(x=>{const h=x.slice(0,4),r=x.slice(4);if(!r){EB.p[h]=[u,+k];return}const [i,d]=r.split('@');if(d)EB.d[h+F[i]+d]=[u,+k];else EB.f[h+F[i]]=[u,+k]})});
+ tam.split(';').filter(Boolean).forEach(x=>{const [c,v]=x.split('=');EB.t[c]=v});
+ (novas||[]).forEach(([p,f,u,k,d])=>{EB.n[hk(p)+f+d]=EB.n[hk(p)+f]=EB.n[hk(p)]=[u.replace(/^CX.*/,'CX').replace(/^(PCT|PC1|PA)$/,'PC').replace(/^UND$/,'UN'),k]})}
+// unidade da nota e quanto vem nela; f e data afinam quando o fornecedor muda a embalagem
+function emb(p,f,d){const h=hk(origem(p.n)),md=d?d.slice(5,7)+d.slice(8):'';return EB.n[h+f+d]||EB.d[h+f+md]||EB.n[h+f]||EB.f[h+f]||(!f&&EB.n[h])||EB.p[h]||[p.mu==='KG'?'KG':'UN',1]}
+const noNome=p=>{const m=p.n.match(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/i);return m?m[1]+' '+m[2]:''};
+const emKg=t=>{const m=String(t).match(/^([\d,]+)\s?(kg|g)$/i);return m?parseFloat(m[1].replace(',','.'))/(m[2].toLowerCase()==='g'?1000:1):0};
+// palavra da embalagem contada: a do nome manda, depois a da última nota
+function palavraDe(p){if(p.eb&&!(p.fd>1))return pal(p.eb);const t=p.n.toLowerCase(),a=[['balde','BD'],['lata','LT'],['bisnaga',0],['sach',0],['garrafa','GRF'],[' gf ','GRF'],['pet ','UN'],['pct','PC'],['pacote','PC'],['pote','PT'],['bag','BG'],['saco','SC']].find(x=>t.includes(x[0]));
+ if(a)return a[0]==='bisnaga'?['bisnaga','bisnagas','a']:a[0]==='sach'?['sache','saches','o']:pal(a[1]);const [u,k]=emb(p);return k>1?pal('UN'):pal(u)}
+const descEmb=(p,u,k)=>{const w=pal(u)[0];if(p.mu==='KG')return u==='KG'?'':`${w} de ${n(k)} kg`;if(k>1)return emKg(noNome(p))===k?`${w} de ${n(k)} kg`:`${w} com ${n(k)}`;const t=EB.t[hk(origem(p.n))+u]||noNome(p)||'';return t?`${w} de ${t}`:w};
+const conta_=(q,w)=>{const i=Math.abs(q-Math.round(q))<.02;return `${i?'':'cerca de '}${i?n(Math.round(q)):q.toLocaleString('pt-BR',{maximumFractionDigits:1})} ${Math.round(q*10)===10?w[0]:w[1]}`};
+// estoque na embalagem e, embaixo, o peso (ou as unidades)
+function embalado(p,q){const [u,k]=emb(p);
+ if(p.mu==='KG'){const tam=p.fd>1?p.fd:(k>1?k:(u!=='KG'&&u!=='UN'?k:(p.eb?p.wk||1:0))),w=p.eb?pal(p.eb):p.fd>1?(k===p.fd?pal(u):pal('FD')):pal(u);return tam&&q?[conta_(q/tam,w),n(q)+' kg']:[n(q)+' kg','']}
+ if(p.fd>1&&q){const w=p.eb?pal(p.eb):k===p.fd&&u!=='UN'?pal(u):pal('FD');return [conta_(q/p.fd,w),n(q)+' un']}
+ const w=palavraDe(p),kg=p.wk||emKg(noNome(p))||emKg(EB.t[hk(origem(p.n))+emb(p)[0]]||'');
+ return [conta_(q,w),kg&&q?n(Math.round(q*kg*10)/10)+' kg':'']}
 const chavePed=()=>'aval-ped-'+$('pad').value;
 const lerPed=()=>{try{ped=JSON.parse(localStorage.getItem(chavePed()))||{}}catch(e){ped={}}};
 const salva=()=>{try{localStorage.setItem(chavePed(),JSON.stringify(ped))}catch(e){}conta()};
@@ -74,8 +100,8 @@ function conta(){const t=itens().length;$('gerar').textContent=t?`Montar cotaç�
 function contado(p,a,b,pd=$('pad').value){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd));if(!k.length)return null;
  // em cada padaria vale o último dia contado; "as duas" soma as duas
  const ult={};k.forEach(x=>{if(!ult[x[5]]||x[0]>ult[x[5]])ult[x[5]]=x[0]});const u=k.filter(x=>x[0]===ult[x[5]]),d=Object.values(ult).sort().pop(),lojas=Object.keys(ult).filter(Boolean);
- const t=u.reduce((s,x)=>s+x[1],0),ex=u.filter(x=>x[4]),cx=ex.reduce((s,x)=>s+(parseFloat(x[4].replace(',','.'))||0),0),r=[];if(t||!ex.length)r.push(`${n(t)} ${uni(u[0][2])}`);if(ex.length)r.push(`${n(cx)} cx`);
- return {q:ex.length?null:t,u:u[0][2],v:r.join(' + '),lojas,obs:dm(d)+(u.length>1?` (${u.length} envios)`:'')+(pd?'':' · '+lojas.map(l=>PAD[l]).join(' e '))}}
+ const t=u.reduce((s,x)=>s+x[1],0),ex=u.filter(x=>x[4]),r=[];if(t||!ex.length)r.push(`${n(t)} ${uni(u[0][2])}`);if(ex.length)r.push(...ex.map(x=>x[4]));
+ return {q:ex.length?null:t,t,pend:ex.map(x=>x[4]).join(' + '),u:u[0][2],v:r.join(' + '),lojas,obs:dm(d)+(u.length>1?` (${u.length} envios)`:'')+(pd?'':' · '+lojas.map(l=>PAD[l]).join(' e '))}}
 function comprado(p,a,b){const g={},pd=$('pad').value;p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd)).forEach(([d,f,q,u,pr])=>{const k=f+u,o=g[k]||(g[k]={f,u,q:0,v:0,qp:0,d});o.q+=q;if(pr){o.v+=pr*q;o.qp+=q}if(d>o.d)o.d=d});return Object.values(g)}
 const vz=(t,c)=>el('td',t||'',c);
 function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
@@ -104,6 +130,20 @@ function nivel(p,k,min){if(min==null||k.q==null||k.u!==p.mu)return null;const r=
 const minimoDe=p=>{const pd=$('pad').value;return pd?p.min[pd]:(p.min.C!=null&&p.min.S!=null?p.min.C+p.min.S:null)};
 // na soma só dá cor quando as duas padarias contaram
 const corDe=(p,k)=>$('pad').value||k.lojas.length===2?nivel(p,k,minimoDe(p)):null;
+// corrige nome, embalagem e tamanho sem sair da tela
+function corrigir(p,td,bt,tr){bt.hidden=true;const f=el('form',null,'aj');
+ const campo=(rot,e)=>{const l=el('label',rot);l.append(e);f.append(l);return e};
+ const nome=campo('Nome',el('input'));nome.value=p.n;nome.required=true;
+ const eb=campo('Embalagem',el('select'));[['','automatica'],...['FD','CX','BD','SC','PC','LT','GL','PT','BG','DY','GRF','FR','TP','RL','UN'].map(u=>[u,pal(u)[0]])].forEach(([v,r])=>{const o=el('option',r);o.value=v;eb.append(o)});eb.value=p.eb;
+ const num_=(rot,v)=>{const i=campo(rot,el('input'));i.type='number';i.step='any';i.min=0;i.value=v||'';return i};
+ const fd=num_(p.mu==='KG'?'Quantos kg vem no fardo/saco/caixa':'Quantas unidades vem no fardo/caixa',p.fd);
+ const wk=num_(p.mu==='KG'?'Kg de cada pacote':'Kg de cada unidade',p.wk);
+ const ok=el('button','Salvar','p'),nao=el('button','Cancelar');nao.type='button';nao.onclick=()=>{f.remove();bt.hidden=false};f.append(ok,nao);td.append(f);nome.focus();
+ f.onsubmit=async e=>{e.preventDefault();ok.disabled=true;$('st').textContent='Salvando a correção…';
+  try{await api({acao:'ajustar',senha:SENHA,produto:p.n,nome:nome.value,embalagem:eb.value,por_fardo:fd.value,kg_pacote:wk.value});
+   const novo=nome.value.replace(/\s+/g,' ').trim();if(ped[p.n]&&novo!==p.n){ped[novo]=ped[p.n];delete ped[p.n];salva()}
+   const y=scrollY;montar(await api({acao:'compras',senha:SENHA}));desenha();scrollTo(0,y);$('st').textContent='Correção salva.'}
+  catch(x){ok.disabled=false;$('st').textContent='Não salvou: '+x.message}}}
 function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0][2])||(p.e[0]&&p.e[0][2])||'UN';
  const nm=el('td',lim(p.n),'nm');nm.append(el('span',' ('+uni(u)+')','mu'));
  const mk=el('input',null,'mk'),ml=el('label',null,'cot');mk.type='checkbox';mk.checked=!!(ped[p.n]&&(ped[p.n].m||ped[p.n].q>0));mk.setAttribute('aria-label','Cotar '+p.n);ml.append(mk,' cotar');nm.prepend(ml);
@@ -112,13 +152,13 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  vd.onchange=async()=>{const v=vd.value;vd.disabled=true;$('st').textContent='Salvando…';
   try{await api({acao:'loja',senha:SENHA,produto:p.n,lojas:v});p.loja=v;$('st').textContent=`${p.n}: ${vd.options[vd.selectedIndex].text}.`;if(v&&$('pad').value&&v!==$('pad').value)tr.remove()}
   catch(e){vd.value=p.loja||'';$('st').textContent='Não salvou: '+e.message}vd.disabled=false};
- nm.append(el('div'),vd);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
+ nm.append(el('div'),vd);const aj=el('button','corrigir','mini');aj.type='button';aj.setAttribute('aria-label','Corrigir nome e embalagem de '+p.n);aj.onclick=()=>corrigir(p,nm,aj,tr);nm.append(aj);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
  mi.onchange=async()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0);$('st').textContent='Salvando o mínimo…';
   try{await api({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd});p.min[pd]=v;$('st').textContent='Mínimo salvo na planilha.';tr.replaceWith(linha(p))}
-  catch(e){mi.value=p.min[pd]!=null?p.min[pd]:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));tr.append(nm,tm);
+  catch(e){mi.value=p.min[pd]!=null?p.min[pd]:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));const mm=pd?p.min[pd]:null;if(mm){const [m,sub]=embalado(p,mm);tm.append(el('div',m,'mu'),el('div',sub,'mu'))}tr.append(nm,tm);
  SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
-  const c=vz('','g t'+wa),cp=vz('','cp'+wa);if(q)cp.append(el('div',n(q)));if(k){const st=corDe(p,k),sp=el('span',k.v.replace(' '+uni(u),''),st?st[0]:'');if(st)sp.title=st[1];c.append(sp)}if(k)c.title='contado em '+k.obs;const pg=el('div',qp?'R$ '+n2(v/qp):(q?'s/ preço':''),'mu');if(qp||q)cp.append(pg);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)cp.title=det.length?det.map(x=>`${dm(x[0])}: ${n(x[2])} ${uni(x[3])} a ${rs(x[4])} (${x[1]})`).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)cp.append(el('div','média','mu'));tr.append(c,cp)});
- ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l)td.append(el('b',rs(l[2])),el('div',lim(l[1]),'mu'),el('div',dm(l[0]),'mu'));tr.append(td)});tr.append(cotacao(p));
+  const c=vz('','g t'+wa),cp=vz('','cp'+wa);const es=p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!$('pad').value||x[5]===$('pad').value)).map(x=>emb(p,x[1],x[0])),ig=es.length&&es.every(e=>e[0]===es[0][0]&&e[1]===es[0][1])?es[0]:null,[eu,ek]=ig||[p.mu==='KG'?'KG':'UN',1],ew=pal(eu);if(q)cp.append(el('div',conta_(q/ek,ew),'qn'));if(k){const st=corDe(p,k),[m,sub]=k.t||!k.pend?embalado(p,k.t):['',''];if(m){const sp=el('span',m,st?st[0]:'');if(st)sp.title=st[1];c.append(sp);if(sub)c.append(el('div',sub,'mu'))}if(k.pend){c.append(el('div',k.pend,m?'mu':''),el('div','falta o peso','al'))}}if(k)c.title='contado em '+k.obs;const pg=el('div',qp?'R$ '+n2(v/qp*ek):(q?'s/ preço':''),'mu qn');if(qp)pg.append(el('br'),`${ew[2]} ${ew[0]}`);if(qp||q)cp.append(pg);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)cp.title=det.length?det.map(x=>{const [u,k]=emb(p,x[1],x[0]);return `${dm(x[0])}: ${conta_(x[2]/k,pal(u))} a ${rs(x[4]*k)} (${x[1]})`}).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)cp.append(el('div','média','mu'));tr.append(c,cp)});
+ ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l){const [u,k]=emb(p,l[1],l[0]),w=pal(u),de=descEmb(p,u,k);td.append(el('b',rs(l[2]*k)),el('div',`${w[2]} ${w[0]}${de&&de!==w[0]?de.slice(w[0].length):''}`,'mu'),el('div',`${lim(l[1])} · ${dm(l[0])}`,'mu'))}tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
  const sel=()=>pedido(p);i.oninput=()=>{const s=sel();s.q=Math.max(0,+i.value||0);if(s.q){s.m=true;mk.checked=true}salva()};
  mk.onchange=()=>{const s=sel();s.m=mk.checked;if(!mk.checked){s.q=0;i.value=''}salva()};const ci=el('td',null,'g');ci.append(i);
@@ -214,7 +254,7 @@ function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value
  out.scrollIntoView({behavior:'smooth'})}
 const tipoDe=n=>n.split(',')[0].trim();
 function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:[],e:[],q:[],f:[],min:{C:null,S:null},mu:'UN',fr:new Map()};P.set(n,p)}return p};
- const cad=new Map(r.produtos.map(x=>[x[0],x]));let ult='';
+ const cad=new Map(r.produtos.map(x=>[x[0],x]));let ult='';ORIG=Object.fromEntries((r.nomes||[]).map(([de,para])=>[para,de]));lerEmb(r.embalagens,(r.embNovas||[]).map(([x,...y])=>[origem(x),...y]));
  r.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=prod(nome),un=(cad.get(nome)||[])[1]||'UN';
   if(s!=='E'){const v=p.fr.get(f)||new Set;v.add(d);p.fr.set(f,v)}
   if(s==='L')return;if(!p.f.includes(f))p.f.push(f);if(d>ult)ult=d;
@@ -222,7 +262,7 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  r.contagens.forEach(([d,quem,nome,t,un,sem,pd])=>prod(nome).k.push([d,t,un,quem,sem,pd||'']));
  (r.cotacoes||[]).forEach(([d,nome,f,pr,pd])=>prod(nome).q.push([d,f,pr,pd]));
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
- D=[...P.values()].filter(p=>p.c.length||p.e.length||p.k.length).map(p=>{const c=cad.get(p.n);if(c){p.mu=c[1]||'UN';p.loja=c[4]||'';p.min={C:c[2]||null,S:c[3]||null}}
+ D=[...P.values()].filter(p=>p.c.length||p.e.length||p.k.length).map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.min={C:c[2]||null,S:c[3]||null}}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});
