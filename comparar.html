@@ -14,12 +14,15 @@ th{position:sticky;top:0;background:var(--hd);z-index:2;min-width:200px}th.pr,td
 .val{font-size:19px;font-weight:700}.tag{background:#2e7d32;color:#fff;border-radius:8px;padding:0 7px;font-size:12px;margin-left:6px}.av{background:var(--av);border-left:4px solid #ffb300;padding:1px 7px;font-size:13px;margin-top:3px}
 .mini{font-size:12px;padding:1px 8px;color:var(--mu)}td.q input{width:70px;font-size:18px;text-align:center}form{display:flex;flex-direction:column;gap:4px;margin-top:4px}form>*{font-size:13px;padding:4px 6px;width:100%}
 .ped{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.ped .card{flex:1;min-width:280px}textarea{width:100%;min-height:120px;font:13px/1.4 system-ui;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;margin:6px 0}
+:root{--fe:#dde5ef}@media(prefers-color-scheme:dark){:root{--fe:#1d2733}}
+tr.fe td,tr.fe td.pr{background:var(--fe)}tr.fe .op.best{background:none}tr.sep td{background:var(--hd);font-weight:700}
+#impresso{display:none}@media print{body{background:#fff;color:#000}main{padding:0}main>*{display:none!important}main>#impresso{display:block!important}#impresso table{width:100%;margin:4px 0 16px}#impresso th,#impresso td{position:static;min-width:0;border:1px solid #999;padding:3px 6px;background:none;color:#000}#impresso section{break-inside:avoid}#impresso .d{text-align:right;white-space:nowrap}@page{margin:12mm}}
 </style></head><body><main>
 <h1>Comparar cotações</h1><div><a href="inicio.html">Início</a> · <a href="compras.html">Compras e cotação</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div>
-<div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><span class="mu">Cotações dos últimos 10 dias. Verde = mais barato · borda azul = escolhido.</span></div>
-<div id="lista"></div><div id="pedidos" class="ped"></div></div></main>
+<div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><button id="imprimir">Imprimir pedidos enviados</button><span class="mu">Cotações dos últimos 10 dias. Verde = mais barato · borda azul = escolhido.</span></div>
+<div id="lista"></div><div id="pedidos" class="ped"></div></div><div id="impresso"></div></main>
 <script src="config.js"></script>
 <script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
@@ -69,7 +72,11 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
  const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead().insertRow(),th=(x,c)=>{const e=el('th',x,c);h.append(e);return e};
  th('Produto','pr');forns.forEach(f=>{const c=th(lim(f)),rf=res.filter(x=>x.f===f),cond=[...new Set(rf.flatMap(x=>[x.prazo,x.pag]).filter(Boolean))].join(' · ');
   c.append(el('div',rf.length?cond||'respondeu':'aguardando resposta','mu'))});th('Pedir','q');
- const tb=t.createTBody();[...linhas.values()].sort((a,b)=>lim(a[0]).localeCompare(lim(b[0]))).forEach(([p,pad])=>{const tr=tb.insertRow(),nm=el('td',null,'pr'),doProd=res.filter(x=>x.p===p&&x.pad===pad);
+ const feito=([p,pad])=>{const l=res.filter(x=>x.p===p&&x.pad===pad),d=l.map(x=>x.fechado).filter(Boolean).sort().pop();
+  return d&&!l.some(x=>(x.pedir&&!x.fechado)||x.data>d)&&!env.some(x=>x.p===p&&x.pad===pad&&x.data>d)?d:''};
+ let sep=false;const tb=t.createTBody();[...linhas.values()].sort((a,b)=>!!feito(a)-!!feito(b)||lim(a[0]).localeCompare(lim(b[0]))).forEach(([p,pad])=>{const fe=feito([p,pad]);
+  if(fe&&!sep){sep=true;const c=tb.insertRow();c.className='sep';const d=c.insertCell();d.colSpan=forns.length+2;d.textContent='Pedidos já enviados'}
+  const tr=tb.insertRow(),nm=el('td',null,'pr'),doProd=res.filter(x=>x.p===p&&x.pad===pad);if(fe)tr.className='fe';
   nm.append(el('b',lim(p)));if(!$('pad').value&&pad)nm.append(el('div',pad==='C'?'Cristovao':'Soberana','mu'));
   const pq=env.find(x=>x.p===p&&x.pad===pad&&x.q);if(pq)nm.append(el('div',`cotado: ${n(pq.q)} ${String(pq.un).toLowerCase()}`,'mu'));
   const u=D.ultimos[p];nm.append(el('div',u?`último pago: ${rs(u[2])} / ${String(D.unidades[p]||'UN').toLowerCase()} (${lim(u[1])} ${dm(u[0])})`:'sem compra anterior','mu'));tr.append(nm);
@@ -79,7 +86,7 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
    if(!l.length)td.append(el('div',env.some(x=>x.f===f&&x.p===p&&x.pad===pad)?'sem resposta':'não pedido','mu'));lancar(td,p,f,pad);tr.append(td)});
   const q=el('td',null,'q'),esc=doProd.find(x=>x.pedir&&!x.fechado);if(esc){const i=el('input');i.type='number';i.min=0;i.value=esc.pedir;i.setAttribute('aria-label','Quantidade a pedir de '+p);
    // não redesenha a tabela: o toque seguinte (em outra opção) não se perde
-   i.onchange=()=>{const v=Math.max(0,+i.value||0);esc.pedir=v;if(v)QT[p+'|'+pad]=v;gravar({acao:'escolher',id:esc.id,pedir:v},'Quantidade salva.');if(v)pedidos(D.res.filter(daLoja));else setTimeout(desenha)};q.append(i,el('div',porFardo(esc)?'caixas/fardos':'unidades','mu'))}else q.append(el('div','escolha um','mu'));tr.append(q)});
+   i.onchange=()=>{const v=Math.max(0,+i.value||0);esc.pedir=v;if(v)QT[p+'|'+pad]=v;gravar({acao:'escolher',id:esc.id,pedir:v},'Quantidade salva.');if(v)pedidos(D.res.filter(daLoja));else setTimeout(desenha)};q.append(i,el('div',porFardo(esc)?'caixas/fardos':'unidades','mu'))}else if(fe){const ja=doProd.filter(x=>x.fechado===fe);ja.forEach(x=>q.append(el('b',`${n(x.pedir)} ${porFardo(x)?'cx/fardo':'un'}`),el('div','enviado '+dm(fe),'mu')))}else q.append(el('div','escolha um','mu'));tr.append(q)});
  rol.append(t);box.append(rol);pedidos(res)}
 function pedidos(res){const box=$('pedidos');box.textContent='';const por={};res.filter(x=>x.pedir&&!x.fechado).forEach(x=>(por[x.f+'|'+x.pad]=por[x.f+'|'+x.pad]||[]).push(x));
  Object.values(por).forEach(l=>{const f=l[0].f,pad=l[0].pad,c=el('section',null,'card'),total=l.reduce((s,x)=>s+venda(x)*x.pedir,0),ct=D.contatos.find(y=>y[0]===f)||[f,'',''];
@@ -90,6 +97,18 @@ function pedidos(res){const box=$('pedidos');box.textContent='';const por={};res
   // só marca como fechado depois que a pessoa confirma que a mensagem saiu
   const conf=botao('Marcar como pedido enviado',()=>{conf.disabled=true;agir({acao:'fechar',ids:l.map(x=>x.id)},'Pedido guardado na planilha.')});conf.hidden=!ZAP.has(msg);zap.hidden=ZAP.has(msg);
   c.append(el('b',`Pedido ${lim(f)}${!$('pad').value&&pad?' - '+(pad==='C'?'Cristovao':'Soberana'):''}`),el('div',`${l.length} produto(s) - ${rs(total)}`),a,zap,' ',conf);box.append(c)})}
+// folha com os pedidos já enviados, um quadro por dia, fornecedor e padaria
+function imprimir(){const box=$('impresso');box.textContent='';const por={};
+ (D.pedidos||[]).map(([id,data,f,pad,p,marca,emb,q,preco,total])=>({id,data,f,pad,p,marca,emb,q:+q,preco:+preco,total:+total})).filter(daLoja).forEach(x=>(por[x.data+'|'+x.f+'|'+x.pad]=por[x.data+'|'+x.f+'|'+x.pad]||[]).push(x));
+ const chaves=Object.keys(por).sort().reverse();if(!chaves.length){$('st').textContent='Nenhum pedido enviado nos últimos 10 dias.';return}
+ box.append(el('h1','Pedidos enviados'));
+ chaves.forEach(k=>{const l=por[k],{data,f,pad}=l[0],s=el('section'),t=el('table'),linha=(cels,tag)=>{const tr=t.insertRow();cels.forEach((c,i)=>tr.append(el(tag||'td',c,i>1?'d':null)))};
+  s.append(el('b',`${lim(f)} - ${pad==='C'?'Cristovao Colombo':pad==='S'?'Soberana':'As duas padarias'} - enviado em ${dm(data)}`),t);
+  linha(['Produto','Marca / embalagem','Qtd','Preço','Total'],'th');
+  l.forEach(x=>{const r=D.res.find(y=>y.id===x.id);linha([lim(x.p),lim([x.marca,r?descEmb(r):x.emb].filter(Boolean).join(' ')),n(x.q)+(r?porFardo(r)?' cx/fardo':' un':''),rs(x.preco),rs(x.total)])});
+  linha(['Total do pedido','','','',rs(l.reduce((a,x)=>a+x.total,0))]);box.append(s)});
+ window.print()}
+$('imprimir').onclick=async()=>{await fila;imprimir()};
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
  try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}$('entrar').disabled=false}
