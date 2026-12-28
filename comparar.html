@@ -21,7 +21,7 @@ tr.fe td,tr.fe td.pr{background:var(--fe)}tr.fe .op.best{background:none}tr.sep 
 <h1>Comparar cotações</h1><div><a href="inicio.html">Início</a> · <a href="compras.html">Compras e cotação</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div>
-<div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><button id="imprimir">Imprimir pedidos enviados</button><span class="mu">Cotações dos últimos 10 dias. Verde = mais barato · borda azul = escolhido.</span></div>
+<div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><button id="imprimir">Imprimir pedidos enviados</button><button id="limpar">Excluir comparações</button><span class="mu">Cotações dos últimos 10 dias. Verde = mais barato · borda azul = escolhido.</span></div>
 <div id="lista"></div><div id="pedidos" class="ped"></div></div><div id="impresso"></div></main>
 <script src="config.js"></script>
 <script>
@@ -111,6 +111,15 @@ function imprimir(){const box=$('impresso');box.textContent='';const por={};
   linha(['Total do pedido','','','',rs(l.reduce((a,x)=>a+x.total,0))]);box.append(s)});
  window.print()}
 $('imprimir').onclick=async()=>{await fila;imprimir()};
+// apaga todas as comparações em aberto (da padaria escolhida); pedidos já enviados ficam
+let tl;$('limpar').onclick=async()=>{const bt=$('limpar'),rot='Excluir comparações';
+ const abertas=()=>{const l=new Map;[...D.env,...D.res].filter(daLoja).forEach(x=>l.set(x.p+'|'+x.pad,[x.p,x.pad]));
+  return [...l.values()].filter(([p,pad])=>!D.res.some(x=>x.p===p&&x.pad===pad&&x.fechado))};
+ const n=abertas().length;if(!n){$('st').textContent='Não há comparação em aberto. Pedidos enviados se excluem um a um, embaixo do produto.';return}
+ if(!tl){bt.textContent=`Excluir mesmo? ${n} produto(s)`;tl=setTimeout(()=>{tl=0;bt.textContent=rot},5000);return}
+ clearTimeout(tl);tl=0;bt.textContent=rot;bt.disabled=true;let i=0;
+ try{await fila;for(const [p,pad] of abertas()){$('st').textContent=`Excluindo ${++i} de ${n}…`;await api({acao:'apagarcotacao',produto:p,padaria:pad})}await carregar();$('st').textContent='Comparações excluídas.'}
+ catch(e){$('st').textContent='Não deu certo: '+e.message;try{await carregar()}catch(x){}}bt.disabled=false};
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
  try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}$('entrar').disabled=false}
