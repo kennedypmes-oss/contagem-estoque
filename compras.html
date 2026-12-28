@@ -212,7 +212,7 @@ let CONT={},PERF={};
 const paraVendedor=x=>lim(x.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|BEB|SUCO|CERV), */,''));
 const fone=v=>{const d=v.replace(/\D/g,'').replace(/^0+/,'');return d.length===10||d.length===11?'55'+d:d};
 function mensagem(f,linhas,pd){const h=new Date().getHours(),v=(CONT[f]||{}).v;
- return `${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}${v?', '+v:''}! Aqui é da ${LOJA[pd]}.\nPode fazer a cotação destes itens, por favor?\n\n${linhas.map((l,i)=>`${i+1}. ${l}`).join('\n')}\n\nPara cada item, informe:\n- preço por unidade ou por quilo\n- quantos vêm na caixa ou fardo\n- prazo de entrega\n- forma de pagamento\n\nObrigado!`}
+ return `${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}${v?', '+v:''}! Aqui é da ${LOJA[pd]}.\nPode fazer a cotação destes itens, por favor?\n\n${linhas.map(l=>`• ${l}`).join('\n')}\n\nPara cada item, informe:\n- preço por unidade ou por quilo\n- quantos vêm na caixa ou fardo\n- prazo de entrega\n- forma de pagamento\n\nObrigado!`}
 function cartao(f,linhas,pd,pedidos){const c=el('section',null,'card'),a=el('textarea'),ct=CONT[f]||{v:'',z:''};a.setAttribute('aria-label','Mensagem para '+f);
  const nome=el('input'),num=el('input'),ok=el('button','Guardar vendedor'),dd=el('div',null,'fil');ok.type='button';
  nome.placeholder='Nome do vendedor';nome.value=ct.v;nome.setAttribute('aria-label','Nome do vendedor de '+f);
