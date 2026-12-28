@@ -93,7 +93,7 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
 function pedidos(res){const box=$('pedidos');box.textContent='';const por={};res.filter(x=>x.pedir&&!x.fechado).forEach(x=>(por[x.f+'|'+x.pad]=por[x.f+'|'+x.pad]||[]).push(x));
  Object.values(por).forEach(l=>{const f=l[0].f,pad=l[0].pad,c=el('section',null,'card'),total=l.reduce((s,x)=>s+venda(x)*x.pedir,0),ct=D.contatos.find(y=>y[0]===f)||[f,'',''];
   const msg=`Olá${ct[1]?', '+ct[1]:''}! Segue o pedido da ${pad==='S'?'Soberana Padaria e Confeitaria':pad==='C'?'Padaria Bio Pão (Cristóvão Colombo)':'Padaria Bio Pão e Soberana'}:\n\n`+
-   l.map((x,i)=>`${i+1}. ${lim(x.p.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|BEB|SUCO|CERV), */,''))}${x.marca?' - '+x.marca:''} ${descEmb(x)}: ${n(x.pedir)} ${porFardo(x)?'caixa(s)/fardo(s)':'unidade(s)'} a ${rs(venda(x))}`).join('\n')+`\n\nTotal: ${rs(total)}\nPode confirmar, por favor? Obrigado!`;
+   l.map(x=>`• ${lim(x.p.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|BEB|SUCO|CERV), */,''))}${x.marca?' - '+x.marca:''} ${descEmb(x)}: ${n(x.pedir)} ${porFardo(x)?'caixa(s)/fardo(s)':'unidade(s)'} a ${rs(venda(x))}`).join('\n')+`\n\nTotal: ${rs(total)}\nPode confirmar, por favor? Obrigado!`;
   const a=el('textarea');a.value=msg;a.setAttribute('aria-label','Pedido para '+f);
   const zap=botao('Enviar pedido no WhatsApp',()=>{const z=String(ct[2]||'').replace(/\D/g,'');window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');ZAP.add(msg);zap.hidden=true;conf.hidden=false},'p');
   // só marca como fechado depois que a pessoa confirma que a mensagem saiu
