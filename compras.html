@@ -41,10 +41,12 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 #folha th.tit{border:0;background:none;text-align:left;font-size:12px;font-weight:400;padding:0 0 6px}#folha th.tit b{font-size:16px;margin-right:14px}
 #folha .g{border-left:2.5px solid #000}#folha td.min{text-align:center;font-weight:700}#folha small{font-size:10px}#folha .nome{margin-left:24px}}
 .jeito{margin:4px 0 8px;font-size:.92em;opacity:.85}
+.ctt{margin:0 0 8px}.ctt summary{cursor:pointer;font-weight:700}#contatos>div{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;padding:6px 0;border-bottom:1px solid #ddd}
 </style></head><body><main>
 <h1>Avaliação de compras</h1><div class="mu" id="sub"></div><div><a href="inicio.html">Início</a> · <a href="comparar.html">Comparar cotações</a> · <a href="contagens.html">Ver as contagens</a> · <a href="index.html#admin">Criar link de contagem</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div><div id="tela" hidden>
+<details class="ctt"><summary>Contatos dos vendedores</summary><div id="contatos"></div></details>
 <div class="fil"><select id="forn" aria-label="Fornecedor"></select><select id="pad" aria-label="Padaria"><option value="C">Padaria: Cristóvão Colombo</option><option value="S">Padaria: Soberana</option><option value="">As duas juntas (soma)</option></select><input id="busca" placeholder="Buscar produto" aria-label="Buscar produto">
 <label><input type="checkbox" id="soc"> Mostrar só o que foi contado</label><label><input type="checkbox" id="abx"> Mostrar só o que está abaixo do mínimo</label></div>
 <div class="cats" id="cats" role="group" aria-label="Grupos de produto"></div>
@@ -215,7 +217,7 @@ function cartao(f,linhas,pd,pedidos){const c=el('section',null,'card'),a=el('tex
  const nome=el('input'),num=el('input'),ok=el('button','Guardar vendedor'),dd=el('div',null,'fil');ok.type='button';
  nome.placeholder='Nome do vendedor';nome.value=ct.v;nome.setAttribute('aria-label','Nome do vendedor de '+f);
  num.placeholder='WhatsApp com DDD';num.inputMode='tel';num.value=ct.z.replace(/^55/,'');num.setAttribute('aria-label','WhatsApp do vendedor de '+f);dd.append(nome,num,ok);
- const zap=el('button','Enviar pelo WhatsApp','p'),cp=el('button','Copiar mensagem'),bts=el('div',null,'fil');zap.type=cp.type='button';bts.append(zap,cp);
+ const zap=el('button','Enviar pelo WhatsApp','p'),cp=el('button','Copiar mensagem'),bts=el('div',null,'fil');zap.type=cp.type='button';bts.append(zap,cp);if(ct.z)bts.append(conversa(ct.z));
  const texto=()=>a.value=mensagem(f,linhas,pd);texto();
  // guarda o que foi pedido a cada fornecedor, para comparar as respostas depois
  const registra=()=>api({acao:'enviada',senha:SENHA,fornecedor:f,padaria:pd,itens:pedidos}).catch(x=>$('st').textContent='Não registrou a cotação enviada: '+x.message);
@@ -224,11 +226,15 @@ function cartao(f,linhas,pd,pedidos){const c=el('section',null,'card'),a=el('tex
   CONT[f]={v,z};if(o.v!==v)texto();
   try{await api({acao:'contato',senha:SENHA,fornecedor:f,vendedor:v,whatsapp:z});$('st').textContent=`Vendedor de ${f} guardado na planilha.`}
   catch(x){CONT[f]=o;$('st').textContent='Não guardou o vendedor: '+x.message}};
- ok.onclick=guarda;
+ ok.onclick=async()=>{await guarda();listaContatos()};
  // abre o WhatsApp já no toque, para o navegador não bloquear a janela
  zap.onclick=()=>{const z=fone(num.value);window.open(`https://wa.me/${z.length>=12?z:''}?text=${encodeURIComponent(a.value)}`,'_blank','noopener');registra();guarda()};
  cp.onclick=()=>{registra();const fim=()=>cp.textContent='Copiada';const alt=()=>{a.select();document.execCommand('copy');fim()};navigator.clipboard?navigator.clipboard.writeText(a.value).then(fim,alt):alt()};
  c.append(el('h2','Cotação: '+lim(f)),...jeito(f),dd,a,bts);return c}
+// todos os vendedores guardados na planilha, com ou sem historico de compra
+const conversa=z=>{const a=el('a','Abrir conversa');a.href='https://wa.me/'+z;a.target='_blank';a.rel='noopener';return a};
+function listaContatos(){const b=$('contatos');b.textContent='';Object.entries(CONT).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([f,c])=>{const d=el('div');
+ d.append(el('span',lim(f)+(c.v?' - '+c.v:'')+(c.z?' - '+c.z.replace(/^55/,''):'')),c.z?conversa(c.z):el('span','sem número','mu'));b.append(d)})}
 // jeito de cada fornecedor, guardado na aba Perfis da planilha
 function jeito(f){const p=PERF[f];if(!p)return[];const[,tipo,quando,como,cuidado]=p;
  return[el('p',[tipo,quando,como,cuidado].filter(Boolean).join(' · '),'jeito')]}
@@ -274,7 +280,8 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  SUP={};D.forEach(p=>p.s.forEach(([f,v])=>{if(v)(SUP[cat(p)]||(SUP[cat(p)]=new Set)).add(f)}));
  CONT=Object.fromEntries((r.contatos||[]).map(([f,v,z])=>[f,{v,z}]));
  PERF=Object.fromEntries((r.perfis||[]).map(x=>[x[0],x.slice(1)]));
- TODOS=[...new Set([...r.fornecedores,...D.flatMap(p=>p.s.map(x=>x[0]))])].sort((a,b)=>a.localeCompare(b));
+ listaContatos();
+ TODOS=[...new Set([...r.fornecedores,...(r.contatos||[]).map(c=>c[0]),...D.flatMap(p=>p.s.map(x=>x[0]))])].sort((a,b)=>a.localeCompare(b));
  $('sub').textContent=`Notas das duas padarias carregadas até ${ult?dm(ult):'—'}. Contagens enviadas pelo celular.`}
 const API=window.API_URL;let SENHA='';
 async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify(c),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
