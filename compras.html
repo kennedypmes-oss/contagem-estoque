@@ -64,7 +64,7 @@ const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElem
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7),uni=u=>u.toLowerCase();
 let ped={};
 // embalagem como vem na nota: [palavra, plural, artigo]
-const PAL={UN:['unidade','unidades','a'],KG:['kg','kg','o'],CX:['caixa','caixas','a'],PC:['pacote','pacotes','o'],FD:['fardo','fardos','o'],BD:['balde','baldes','o'],SC:['saco','sacos','o'],DY:['display','displays','o'],GRF:['garrafa','garrafas','a'],FR:['frasco','frascos','o'],TP:['caixinha','caixinhas','a'],PT:['pote','potes','o'],BG:['bag','bags','o'],LT:['lata','latas','a'],GL:['galao','galoes','o'],BB:['bombona','bombonas','a'],RL:['rolo','rolos','o'],TB:['tablete','tabletes','o'],VD:['vidro','vidros','o'],ML:['milheiro','milheiros','o'],CT:['cento','centos','o'],CN:['cento','centos','o']};
+const PAL={UN:['unidade','unidades','a'],KG:['kg','kg','o'],CX:['caixa','caixas','a'],PC:['pacote','pacotes','o'],FD:['fardo','fardos','o'],BD:['balde','baldes','o'],SC:['saco','sacos','o'],DY:['display','displays','o'],GRF:['garrafa','garrafas','a'],FR:['frasco','frascos','o'],TP:['caixinha','caixinhas','a'],PT:['pote','potes','o'],BG:['bag','bags','o'],LT:['lata','latas','a'],GL:['galao','galoes','o'],BB:['bombona','bombonas','a'],RL:['rolo','rolos','o'],TB:['tablete','tabletes','o'],VD:['vidro','vidros','o'],ML:['milheiro','milheiros','o'],CT:['cento','centos','o'],BIS:['bisnaga','bisnagas','a'],SH:['sache','saches','o'],CN:['cento','centos','o']};
 const pal=u=>PAL[u]||['embalagem','embalagens','a'];
 let EB={p:{},f:{},d:{},t:{},n:{}},ORIG={};
 // a tabela de embalagens usa o nome de origem, mesmo depois de o produto ser renomeado
@@ -79,8 +79,8 @@ function emb(p,f,d){const h=hk(origem(p.n)),md=d?d.slice(5,7)+d.slice(8):'';retu
 const noNome=p=>{const m=p.n.match(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/i);return m?m[1]+' '+m[2]:''};
 const emKg=t=>{const m=String(t).match(/^([\d,]+)\s?(kg|g)$/i);return m?parseFloat(m[1].replace(',','.'))/(m[2].toLowerCase()==='g'?1000:1):0};
 // palavra da embalagem contada: a do nome manda, depois a da última nota
-function palavraDe(p){if(p.eb&&!(p.fd>1))return pal(p.eb);const t=p.n.toLowerCase(),a=[['balde','BD'],['lata','LT'],['bisnaga',0],['sach',0],['garrafa','GRF'],[' gf ','GRF'],['pet ','UN'],['pct','PC'],['pacote','PC'],['pote','PT'],['bag','BG'],['saco','SC']].find(x=>t.includes(x[0]));
- if(a)return a[0]==='bisnaga'?['bisnaga','bisnagas','a']:a[0]==='sach'?['sache','saches','o']:pal(a[1]);const [u,k]=emb(p);return k>1?pal('UN'):pal(u)}
+function palavraDe(p){if(p.eb&&!(p.fd>1))return pal(p.eb);const t=p.n.toLowerCase(),a=[[/\bbalde\b/,'BD'],[/\blata\b/,'LT'],[/\bbisnaga\b/,'BIS'],[/\bsach/,'SH'],[/\bgarrafa\b|\bgf\b/,'GRF'],[/\bpet\b/,'UN'],[/\bpct\b|\bpacote\b/,'PC'],[/\bpote\b/,'PT'],[/\bbag\b/,'BG'],[/\bsaco\b/,'SC']].find(x=>x[0].test(t));
+ if(a)return pal(a[1]);const [u,k]=emb(p);return k>1?pal('UN'):pal(u)}
 const descEmb=(p,u,k)=>{const w=pal(u)[0];if(p.mu==='KG')return u==='KG'?'':`${w} de ${n(k)} kg`;if(k>1)return emKg(noNome(p))===k?`${w} de ${n(k)} kg`:`${w} com ${n(k)}`;const t=EB.t[hk(origem(p.n))+u]||noNome(p)||'';return t?`${w} de ${t}`:w};
 const conta_=(q,w)=>{const i=Math.abs(q-Math.round(q))<.02;return `${i?'':'cerca de '}${i?n(Math.round(q)):q.toLocaleString('pt-BR',{maximumFractionDigits:1})} ${Math.round(q*10)===10?w[0]:w[1]}`};
 // estoque na embalagem e, embaixo, o peso (ou as unidades)
@@ -134,7 +134,7 @@ const corDe=(p,k)=>$('pad').value||k.lojas.length===2?nivel(p,k,minimoDe(p)):nul
 function corrigir(p,td,bt,tr){bt.hidden=true;const f=el('form',null,'aj');
  const campo=(rot,e)=>{const l=el('label',rot);l.append(e);f.append(l);return e};
  const nome=campo('Nome',el('input'));nome.value=p.n;nome.required=true;
- const eb=campo('Embalagem',el('select'));[['','automatica'],...['FD','CX','BD','SC','PC','LT','GL','PT','BG','DY','GRF','FR','TP','RL','UN'].map(u=>[u,pal(u)[0]])].forEach(([v,r])=>{const o=el('option',r);o.value=v;eb.append(o)});eb.value=p.eb;
+ const eb=campo('Embalagem',el('select'));[['','automatica'],...['FD','CX','BD','SC','PC','LT','GL','PT','BG','DY','GRF','FR','TP','RL','SH','BIS','UN'].map(u=>[u,pal(u)[0]])].forEach(([v,r])=>{const o=el('option',r);o.value=v;eb.append(o)});eb.value=p.eb;
  const num_=(rot,v)=>{const i=campo(rot,el('input'));i.type='number';i.step='any';i.min=0;i.value=v||'';return i};
  const fd=num_(p.mu==='KG'?'Quantos kg vem no fardo/saco/caixa':'Quantas unidades vem no fardo/caixa',p.fd);
  const wk=num_(p.mu==='KG'?'Kg de cada pacote':'Kg de cada unidade',p.wk);
