@@ -110,7 +110,7 @@ function comprado(p,a,b){const g={},pd=$('pad').value;p.c.filter(x=>x[0]>=a&&x[0
 const vz=(t,c)=>el('td',t||'',c);
 function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
 const PAD={C:'Cristóvão',S:'Soberana'};
-function cotacao(p){const td=el('td',null,'co g'),lim=dia(-0),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
+function cotacao(p){const td=el('td',null,'co g'),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
  const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(x[1]+x[3])&&vistos.add(x[1]+x[3])).sort((a,b)=>a[2]-b[2]);
  const item=(x,c)=>{const [d,f,pr,pd]=x,e=el('span',null,c),ex=el('button','Excluir','mini');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
   let t;ex.onclick=async()=>{if(!t){ex.textContent='Excluir mesmo?';t=setTimeout(()=>{t=0;ex.textContent='Excluir'},5000);return}
