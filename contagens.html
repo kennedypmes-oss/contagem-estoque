@@ -43,17 +43,9 @@ async function carregar(){D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em
 const daLoja=x=>!loja||x.padaria===loja;
 const totaisDe=id=>D.totais.filter(t=>t[0]===id);
 const detalhe=(id,p)=>D.lancamentos.filter(l=>l[0]===id&&l[1]===p).map(([,,local,f,por,pc,kg])=>`${local||'?'}: ${[f?por?`${n(f)} x ${n(por)}`:`${n(f)} fardo(s)/caixa(s)`:'',pc?`${n(pc)} pacote(s)/un`:'',kg?`${n(kg)} kg`:''].filter(Boolean).join(' + ')||'zero'}`);
-function quantidade(e,[id,p,total,un,pend]){const td=el('td',null,'q'),txt=el('span',`${total||!pend?n(total)+' '+uni(un):''}`);td.append(txt);if(pend)td.append(el('div','falta converter: '+pend,'al'),botao('Converter',()=>ensinar(td,p,un,pend),'mini p'),' ');
+function quantidade(e,[id,p,total,un,pend]){const td=el('td',null,'q'),txt=el('span',[total||!pend?n(total)+' '+uni(un):'',pend].filter(Boolean).join(' + '));td.append(txt);
  const bt=botao('Corrigir',()=>{const f=el('form'),i=el('input'),ok=el('button','Salvar','p mini'),nao=botao('Cancelar',desenha,'mini');i.type='number';i.step='any';i.min=0;i.required=true;i.value=total;i.setAttribute('aria-label',`Total de ${p} em ${uni(un)}`);
-  f.append(i,' ',ok,' ',nao);f.onsubmit=ev=>{ev.preventDefault();agir({acao:'corrigir',id,produto:p,total:i.value},'Contagem corrigida.')};td.textContent='';td.append(f);i.focus()},'mini');td.append(' ',bt);return td}
-// pergunta só o que falta para converter; a resposta fica no cadastro e vale para as próximas contagens
-function ensinar(td,p,un,pend){const f=el('form'),u=uni(un||'UN'),campos=[];
- const campo=(nome,pergunta)=>{const i=el('input'),l=el('label',pergunta+' ','mu');i.type='number';i.step='any';i.min=0.001;i.required=true;l.append(i);f.append(l,el('br'));campos.push([nome,i])};
- if(pend.includes('fardo'))campo('por_fardo',`Quantos ${u} vêm em cada fardo/caixa?`);
- if(pend.includes('pacote')||/ kg/.test(pend))campo('kg_pacote',`Quantos kg pesa cada ${un==='KG'||/pacote/.test(pend)?'pacote':'unidade'}?`);
- const ok=el('button','Salvar','p mini');f.append(ok,' ',botao('Cancelar',desenha,'mini'));
- f.onsubmit=ev=>{ev.preventDefault();ok.disabled=true;agir({acao:'converter',produto:p,...Object.fromEntries(campos.map(([n,i])=>[n,i.value]))},'Conversão guardada.')};
- td.textContent='';td.style.whiteSpace='normal';td.append(f);campos[0][1].focus()}
+  f.append(i,' ',ok,' ',nao);f.onsubmit=ev=>{ev.preventDefault();agir({acao:'corrigir',id,produto:p,total:i.value},'Contagem corrigida.')};td.textContent='';td.append(f);i.focus()},'mini');td.append(' ',bt,' ',duplo('Excluir item','Excluir mesmo?',()=>agir({acao:'apagaritem',id,produto:p},'Item excluído.')));return td}
 function tabela(cab,linhas){const t=el('table'),h=t.createTHead().insertRow();cab.forEach(c=>h.append(el('th',c)));const b=t.createTBody();linhas.forEach(l=>{const tr=b.insertRow();l.forEach(c=>tr.append(c instanceof Node?c:el('td',c)))});return t}
 function porEnvio(box,w){const L=D.envios.filter(daLoja).filter(e=>!w||norm(e.quem).includes(w)||totaisDe(e.id).some(t=>norm(t[1]).includes(w)));
  if(!L.length)return box.append(el('p','Nenhuma contagem enviada por aqui nos últimos 60 dias.','mu'));

@@ -152,9 +152,9 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  const nm=el('td',lim(p.n),'nm');nm.append(el('span',' ('+uni(u)+')','mu'));
  const mk=el('input',null,'mk'),ml=el('label',null,'cot');mk.type='checkbox';mk.checked=!!(ped[p.n]&&(ped[p.n].m||ped[p.n].q>0));mk.setAttribute('aria-label','Cotar '+p.n);ml.append(mk,' cotar');nm.prepend(ml);
  const vd=el('select');vd.className='vende';vd.setAttribute('aria-label','Onde vende '+p.n);
- [['','vende nas duas'],['C','só na Cristóvão'],['S','só na Soberana']].forEach(([v,r])=>{const o=el('option',r);o.value=v;vd.append(o)});vd.value=p.loja||'';
+ [['','loja: pelas notas'],['CS','vende nas duas'],['C','só na Cristóvão'],['S','só na Soberana']].forEach(([v,r])=>{const o=el('option',r);o.value=v;vd.append(o)});vd.value=p.loja||'';
  vd.onchange=async()=>{const v=vd.value;vd.disabled=true;$('st').textContent='Salvando…';
-  try{await api({acao:'loja',senha:SENHA,produto:p.n,lojas:v});p.loja=v;$('st').textContent=`${p.n}: ${vd.options[vd.selectedIndex].text}.`;if(v&&$('pad').value&&v!==$('pad').value)tr.remove()}
+  try{await api({acao:'loja',senha:SENHA,produto:p.n,lojas:v});p.loja=v;$('st').textContent=`${p.n}: ${vd.options[vd.selectedIndex].text}.`;if($('pad').value&&!naLoja(p,$('pad').value))tr.remove()}
   catch(e){vd.value=p.loja||'';$('st').textContent='Não salvou: '+e.message}vd.disabled=false};
  nm.append(el('div'),vd);const aj=el('button','corrigir','mini');aj.type='button';aj.setAttribute('aria-label','Corrigir nome e embalagem de '+p.n);aj.onclick=()=>corrigir(p,nm,aj,tr);nm.append(aj);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
  mi.onchange=async()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0);$('st').textContent='Salvando o mínimo…';
@@ -174,9 +174,9 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  const mais=el('select');mais.setAttribute('aria-label','Outro fornecedor para '+p.n);mais.append(el('option','+ outro'));doGrupo(p).filter(f=>!nomes.includes(f)).forEach(f=>mais.append(opc(f)));
  mais.onchange=()=>{const f=mais.value,s=sel();if(!s.f.includes(f)){s.man=true;s.f.push(f);const c=chip(f,0);c.firstChild.checked=true;w.insertBefore(c,mais)}mais.selectedIndex=0;salva()};w.append(mais);
  tr.append(ci,w);return tr}
-const CATS=[['Matéria-prima',['MP','CARNE']],['Embalagem',['EMB']],['Bebidas',['REF','CERV','ENERG','ISOT','SUCO','ÁGUA','BEB']],['Frios e laticínios',['FRIOS','QUEIJO','MARGARINA','MANTEIGA','REQUEIJÃO','LEITE','BEB LAC','IOGURTE']],['Doces e biscoitos',['DOCE','BISC']],['Mercearia',['MERC']],['Uso interno',['USO']]];
-const cat=p=>{const t=p.n.split(',')[0].trim().toUpperCase(),c=CATS.find(x=>x[1].includes(t));return c?c[0]:'Outros'};
-let marc=new Set;try{marc=new Set(JSON.parse(localStorage.getItem('aval-cat'))||[])}catch(e){}
+const CATS=[['Matéria-prima',['MP','CARNE']],['Embalagem',['EMB']],['Bebidas',['REF','CERV','ENERG','ISOT','SUCO','ÁGUA','BEB']],['Frios e fatiados',['FRIOS','QUEIJO','MARGARINA','MANTEIGA','REQUEIJÃO','LEITE','BEB LAC','IOGURTE']],['Doces e biscoitos',['DOCE','BISC']],['Mercearia',['MERC']],['Uso interno',['USO']],['Cafeteria',[]]];
+const cat=p=>{if(p.dp==='K')return 'Cafeteria';if(p.dp==='F')return 'Frios e fatiados';const t=p.n.split(',')[0].trim().toUpperCase(),c=CATS.find(x=>x[1].includes(t));return c?c[0]:'Outros'};
+let marc=new Set;try{marc=new Set((JSON.parse(localStorage.getItem('aval-cat'))||[]).map(c=>c==='Frios e laticínios'?'Frios e fatiados':c))}catch(e){}
 function cats(){const box=$('cats');box.textContent='';[...CATS.map(x=>x[0]),'Outros'].forEach(c=>{const b=el('button',c,marc.has(c)?'on':'');b.type='button';b.setAttribute('aria-pressed',marc.has(c));
  b.onclick=()=>{marc.has(c)?marc.delete(c):marc.add(c);try{localStorage.setItem('aval-cat',JSON.stringify([...marc]))}catch(e){}cats();forns();desenha()};box.append(b)})}
 // fornecedores que vendem ou venderam produtos do mesmo departamento
@@ -186,7 +186,9 @@ function forns(){const sel=$('forn'),atual=sel.value,L=TODOS.filter(f=>marc.size
  sel.textContent='';sel.append(opc('','Todos os fornecedores'),...L.map(f=>opc(f)));sel.value=L.includes(atual)?atual:''}
 // último dia contado de cada padaria contra o mínimo dela
 function abaixo(p){const pd=$('pad').value;return (pd?[pd]:['C','S']).some(l=>{const d=p.k.filter(x=>x[5]===l).map(x=>x[0]).sort().pop();if(!d)return false;const st=nivel(p,contado(p,d,d,l),p.min[l]);return !!st&&st[0].endsWith('s1')})}
-function desenha(){const f=$('forn').value,b=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!$('pad').value||!p.loja||p.loja===$('pad').value)&&(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&b.every(t=>lim(p.n).toLowerCase().includes(t))&&(!s||p.k.some(x=>!$('pad').value||x[5]===$('pad').value))).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
+// marcado na tela manda; senao vale onde ja teve nota; sem nota nenhuma, aparece nas duas
+function naLoja(p,pd){if(p.loja)return p.loja.includes(pd);const s=[...p.c.map(x=>x[5]),...p.e.map(x=>x[4])].filter(x=>x==='C'||x==='S');return !s.length||s.includes(pd)}
+function desenha(){const f=$('forn').value,b=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!$('pad').value||naLoja(p,$('pad').value))&&(marc.size||f||b.length||cat(p)!=='Cafeteria')&&(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&b.every(t=>lim(p.n).toLowerCase().includes(t))&&(!s||p.k.some(x=>!$('pad').value||x[5]===$('pad').value))).sort((a,b)=>(b.k.length>0)-(a.k.length>0)||a.n.localeCompare(b.n));
  VIS=L;const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
  const th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e)};
  th(h1,'Produto','nm',0,2);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${dm(a)}–${dm(b)}`,'g'+wa,2);['Estoque','Compra'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
@@ -278,7 +280,7 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
  // todo produto do cadastro aparece, mesmo sem compra ou contagem
  cad.forEach((x,n)=>prod(n));
- D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.min={C:c[2]||null,S:c[3]||null}}
+ D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.dp=c[8]||'';p.min={C:c[2]||null,S:c[3]||null}}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));(p.lista||[]).forEach(f=>s.has(f)||s.set(f,0));
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});

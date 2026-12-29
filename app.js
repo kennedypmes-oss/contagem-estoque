@@ -43,18 +43,18 @@ function lista(){const w=norm($('q').value).split(/\s+/).filter(Boolean),box=$('
 const locais=()=>chips($('locais'),LOCAIS.map(l=>[l,l]),local,v=>{local=v;locais();prev()});
 // opções do produto: o que veio nas notas (sem elas, a unidade do cadastro)
 const opcoesDe=p=>p.op||[[p.un==='KG'?'Quilo':p.un==='PC'?'Peça':'Und',1,p.un==='KG'?'q':'p']];
-function ver(){const xs=[],av=new Set,p={...atual,f:0},zeros=[];let total=0,un=atual.un||'UN';
+function ver(){const xs=[],av=new Set,p={...atual,f:0},zeros=[],pend=[];let total=0,un=atual.un||'UN';
  for(const[i,[rot,k,t]]of opcoesDe(atual).entries()){const v=$('o'+i).value.trim();if(v==='')continue;
-  const r=conferir(p,t==='f'?{fardos:v,por:String(k).replace('.',',')}:t==='q'?{quilos:v}:{pacotes:v},local,de(atual.n));
+  const r=conferir(p,t==='f'?{fardos:v,por:k?String(k).replace('.',','):''}:t==='q'?{quilos:v}:{pacotes:v},local,de(atual.n));
   if(r.e)return{e:rot+': '+r.e.replace(/^[^:]+: /,'')};
   if(!(r.x.fardos||r.x.pacotes||r.x.quilos)){zeros.push(r);continue}
-  xs.push(r.x);total=r3(total+r.total);r.av.forEach(a=>av.add(a))}
+  xs.push(r.x);total=r3(total+r.total);if(!k&&t==='f'&&atual.f)total=r3(total+r.x.fardos*atual.f);else pend.push(...r.pend);r.av.forEach(a=>av.add(a))}
  if(!xs.length){if(!zeros.length)return{vazio:1};return{xs:[zeros[0].x],av:zeros[0].av,total:0,un}}
  const teto=Math.max(un==='UN'?1000:100,10*(atual.min||0));if(total>teto&&![...av].some(a=>a.startsWith('Quantidade muito alta')))av.add('Quantidade muito alta: '+fmt(total)+' '+UN[un]);
- return{xs,av:[...av],total,un}}
+ return{xs,av:[...av],total,un,pend}}
 function prev(){if(!atual)return;const r=ver();confirma='';$('salvar').textContent='Salvar';
  [...$('opcoes').children].forEach((d,i)=>d.classList.toggle('on',+$('o'+i).value.replace(',','.')>0));
- $('prev').textContent=r.vazio?'':r.e?r.e:'Total: '+fmt(r.total)+' '+UN[r.un];
+ $('prev').textContent=r.vazio?'':r.e?r.e:'Total: '+([r.total||!(r.pend||[]).length?fmt(r.total)+' '+UN[r.un]:'',...(r.pend||[])].filter(Boolean).join(' + '));
  const a=$('avisos');a.hidden=!(r.av&&r.av.length);a.textContent=a.hidden?'':r.av.join(' · ');$('salvar').disabled=!!(r.vazio||r.e)}
 function opcoes(p){const box=$('opcoes');box.textContent='';opcoesDe(p).forEach(([rot,,t],i)=>{const d=el('div',null,'op'),c=el('div'),inp=el('input');
  inp.id='o'+i;inp.inputMode=t==='q'?'decimal':'numeric';inp.placeholder='0';inp.setAttribute('aria-label',lim(rot));inp.oninput=prev;
