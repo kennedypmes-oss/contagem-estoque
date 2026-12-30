@@ -12,15 +12,29 @@ function lerEmb(s,novas){const [fs='',tb='',tam='']=String(s||'').split('~');EB=
  (novas||[]).forEach(([p,f,u,k,d])=>{EB.n[hk(p)+f+d]=EB.n[hk(p)+f]=EB.n[hk(p)]=[u.replace(/^CX.*/,'CX').replace(/^(PCT|PC1|PA)$/,'PC').replace(/^UND$/,'UN'),k]})}
 // unidade da nota e quanto vem nela; f e data afinam quando o fornecedor muda a embalagem
 function emb(p,f,d){if(p.eb&&p.fd===1)return[p.eb,1];const h=hk(origem(p.n)),md=d?d.slice(5,7)+d.slice(8):'';return EB.n[h+f+d]||EB.d[h+f+md]||EB.n[h+f]||EB.f[h+f]||(!f&&EB.n[h])||EB.p[h]||[p.mu==='KG'?'KG':'UN',1]}
-const noNome=p=>{const m=p.n.match(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/i);return m?m[1]+' '+m[2]:''};
+const noNome=p=>{const m=[...p.n.matchAll(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/gi)].pop();return m?m[1]+' '+m[2]:''};
 const emKg=t=>{const m=String(t).match(/^([\d,]+)\s?(kg|g)$/i);return m?parseFloat(m[1].replace(',','.'))/(m[2].toLowerCase()==='g'?1000:1):0};
 // palavra da embalagem contada: a do nome manda, depois a da última nota
 function palavraDe(p){if(p.eb&&!(p.fd>1))return pal(p.eb);const t=p.n.toLowerCase(),a=[[/\bbalde\b/,'BD'],[/\blata\b/,'LT'],[/\bbisnaga\b/,'BIS'],[/\bsach/,'SH'],[/\bgarrafa\b|\bgf\b/,'GRF'],[/\bpet\b/,'UN'],[/\bpct\b|\bpacote\b/,'PC'],[/\bpote\b/,'PT'],[/\bbag\b/,'BG'],[/\bsaco\b/,'SC']].find(x=>x[0].test(t));
  if(a)return pal(a[1]);const [u,k]=emb(p);return k>1?pal('UN'):pal(u)}
 const descEmb=(p,u,k)=>{const w=pal(u)[0];if(p.mu==='KG')return u==='KG'?'':`${w} de ${n(k)} kg`;if(k>1)return emKg(noNome(p))===k?`${w} de ${n(k)} kg`:`${w} com ${n(k)}`;const t=EB.t[hk(origem(p.n))+u]||noNome(p)||'';return t?`${w} de ${t}`:w};
 function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
-// preço na embalagem em que se compra; base = preço por unidade de estoque (kg ou un)
-function ultimoPago(p,pd){const l=ultimo(p,pd);if(!l)return null;const [u,k]=emb(p,l[1],l[0]),w=pal(u),de=descEmb(p,u,k);
- // Ambev: o preco que interessa e o da unidade (a embalagem vai entre parenteses)
- const porUn=l[1]==='Ambev'&&p.mu==='UN';
- return{d:l[0],f:l[1],base:l[2],v:porUn?l[2]:l[2]*k,rotulo:porUn?`a unidade${k>1&&de?` (${de})`:''}`:`${w[2]} ${w[0]}${de&&de!==w[0]?de.slice(w[0].length):''}`}}
+// matéria-prima, frios e laticínios: por kg ou litro; o resto (embalagem, mercearia, bebidas, uso): por unidade
+const PESO=/^(MP|CARNE|FRIOS|QUEIJO|MARGARINA|MANTEIGA|REQUEIJ[AÃ]O|LEITE),/i;
+const tamNome=nome=>{const m=[...String(nome).matchAll(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/gi)].pop();if(!m)return null;const v=parseFloat(m[1].replace(',','.')),u=m[2].toLowerCase();return v?{v:u==='g'||u==='ml'?v/1000:v,m:u==='ml'||u==='l'?'L':'kg'}:null};
+// último preço pago: "nota" é o preço como veio (na embalagem comprada) e "calc" o preço por kg, litro ou unidade.
+// Nada é chutado: sem peso ou com a embalagem duvidosa, calc fica vazio e "aviso" diz o motivo.
+function ultimoPago(p,pd){const l=ultimo(p,pd);if(!l)return null;const [u,k]=emb(p,l[1],l[0]),w=pal(u),de=descEmb(p,u,k),base=l[2];
+ const precos=p.c.filter(x=>x[4]).map(x=>x[4]).sort((a,b)=>a-b),meio=precos[precos.length>>1],fora=(a,b)=>a>b*4||b>a*4;
+ let nota=base*k,rotulo=de&&de!==w[0]?w[0]+de.slice(w[0].length):w[0],calc=null,aviso='';
+ const tam=tamNome(de)||tamNome(p.n)||(p.wk?{v:p.wk,m:'kg'}:null);
+ if(p.mu==='KG')calc={v:base,m:'kg'};
+ else if(tam&&tam.m==='kg'&&tam.v>1&&k===tam.v){calc={v:PESO.test(p.n)?base:nota,m:PESO.test(p.n)?'kg':'un'}}// a compra foi lançada em kg
+ else if(tam&&tam.v>1&&k===1&&fora(base,meio)&&!fora(base*tam.v,meio)){nota=base*tam.v;calc={v:PESO.test(p.n)?base:nota,m:PESO.test(p.n)?tam.m:'un'};rotulo=`${w[0]} de ${n(tam.v)} ${tam.m}`}
+ else if(fora(base,meio))aviso='conferir a embalagem';
+ else if(!PESO.test(p.n))calc={v:base,m:'un'};
+ else if(tam)calc={v:base/tam.v,m:tam.m};
+ else aviso='falta o peso';
+ return{d:l[0],f:l[1],base,nota,rotulo,calc,aviso}}
+// desenho igual nas duas telas: cálculo grande, preço da nota embaixo
+const pagoTexto=x=>x.calc?{grande:rs(x.calc.v)+'/'+x.calc.m,nota:Math.abs(x.calc.v-x.nota)>.005?`${x.rotulo}: ${rs(x.nota)}`:''}:{grande:rs(x.nota),nota:`${x.rotulo}, ${x.aviso}`};
