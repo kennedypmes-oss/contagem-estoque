@@ -23,7 +23,7 @@ td.pg{background:color-mix(in srgb,var(--tx) 5%,transparent);white-space:nowrap}
 <div id="tela" hidden><div class="fil"><input type="search" id="busca" placeholder="Buscar produto (ex.: maionese)" aria-label="Buscar produto"><button id="pp" class="on">Por produto</button><button id="pf">Por fornecedor</button><button id="atualizar">Atualizar</button></div>
 <div class="mu">O que os vendedores mandaram. Vencidas somem; sem validade, vale só a semana. Verde = mais barato por kg ou unidade.</div></div>
 <div id="st" class="mu" role="status"></div><div id="lista"></div><div id="desfazer" hidden><span>Oferta excluída.</span><button id="volta">Desfazer</button></div>
-</main><script src="config.js"></script><script src="preco.js?v=7"></script><script>
+</main><script src="config.js"></script><script src="preco.js?v=8"></script><script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e');
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7);

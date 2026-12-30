@@ -56,6 +56,6 @@ function calcOferta(nome,mu,emb_,tam,med,fardo,preco,de,obs){const q=+fardo||0,u
  const total=de==='fardo'?+preco:q>1?preco*q:+preco;
  const pacote=porKg&&!t?'preço do kg':q>1||de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}: ${rs(total)}`:`${nomeEmb||(peso?(t&&t.m==='kg'&&t.v>=10?'saco':'pacote'):'unidade')}${com}: ${rs(+preco)}`;
  const solta=/caixa|fardo/i.test(nomeEmb)?'':nomeEmb;
- const rotulo=porKg&&!t?'kg':de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}`:`${solta||(peso?(t&&t.m==='kg'&&t.v>=10?'saco':'pacote'):'unidade')}${com}${q>1?`, ${solta?'caixa':nomeEmb||'caixa'} com ${n(q)}`:''}`;
+ const rotulo=porKg&&!t?'kg':de==='fardo'?`${/caixa|fardo|display/i.test(nomeEmb)?nomeEmb:'caixa'}${q>1?' com '+n(q):''}${tamanho&&!/\d/.test(solta?'':nomeEmb)?' de '+tamanho:''}`:`${solta||(peso?(t&&t.m==='kg'&&t.v>=10?'saco':'pacote'):'unidade')}${com}${q>1?`, ${solta?'caixa':nomeEmb||'caixa'} com ${n(q)}`:''}`;
  return{v,m,falta,tam:t,pacote,rotulo}}
 
