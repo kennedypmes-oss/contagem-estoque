@@ -41,15 +41,21 @@ function oferta(r,hoje){const [id,data,f,,p,marca,emb_,tam,med,fardo,preco,de,pr
  const h=new Date(hoje+'T12:00'),seg=isoDia(new Date(h.getFullYear(),h.getMonth(),h.getDate()-(h.getDay()+6)%7,12));
  if(ate?ate<hoje:dia<seg)return null;
  const q=+fardo||0,un=de==='fardo'?(q?preco/q:null):+preco;let base=un,m='un',falta=un==null?'quantidade na caixa não informada':'';
- if(PESO.test(p)){const t=+tam&&med&&med!=='un'?{v:med==='g'||med==='ml'?tam/1000:+tam,m:med==='ml'||med==='L'?'L':'kg'}:/pre[cç]o (por|do) (kg|quilo)/i.test(o)?{v:1,m:'kg'}:tamNome(p);
+ const tam_=+tam&&med&&med!=='un'?{v:med==='g'||med==='ml'?tam/1000:+tam,m:med==='ml'||med==='L'?'L':'kg'}:null;
+ if(PESO.test(p)){const t=tam_||(/pre[cç]o (por|do) (kg|quilo)/i.test(o)?{v:1,m:'kg'}:tamNome(p));
   m=t?t.m:'kg';base=un!=null&&t?un/t.v:null;if(!t)falta='peso não informado'}
  const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').replace(/^\s*\(|\)\s*$/g,'').split(/;|,(?!\d)/).map(s=>s.trim()).filter(s=>s&&!(ate&&/^(validade|v[aá]lid)/i.test(s)));
- return{ids:[id],p,f,marca,dia,ate,base,m,falta,preco:+preco,como:de==='fardo'?'a caixa'+(q>1?' com '+n(q):''):'a unidade',emb:[emb_,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
+ return{ids:[id],tam:tam_,p,f,marca,dia,ate,base,m,falta,preco:+preco,como:de==='fardo'?'a caixa'+(q>1?' com '+n(q):''):'a unidade',emb:[emb_,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
 // último preço pago por kg/L/unidade na mesma medida da oferta; null quando não dá para comparar
-function pagoNa(p,x,m){if(p.mu==='KG')return m==='un'?null:x.base;const t=p.wk?{v:p.wk,m}:tamNome(p.n);if(m==='un')return x.base;return t&&t.m===m?x.base/t.v:null}
+// o tamanho escrito na própria compra vale mais que o do nome, e o do nome mais que o do cadastro
+function pagoNa(p,x,m,o){if(/com \d+,\d/.test(x.rotulo))return null;// compra com quantidade quebrada: unidade incerta
+ if(p.mu==='KG')return m==='un'?null:x.base;const t=tamNome(x.rotulo)||tamNome(p.n)||(p.wk?{v:p.wk,m}:null);
+ if(m==='un'){const a=o.tam;return a&&t&&(a.m!==t.m||Math.abs(a.v/t.v-1)>.05)?null:x.base}
+ return t&&t.m===m?x.base/t.v:null}
 const pagos=nome=>{const p=PROD.get(nome);return p?['C','S'].map(pd=>{const x=ultimoPago(p,pd);return x&&{...x,pd,p}}).filter(Boolean):[]};
-function selo(o){const x=pagos(o.p).sort((a,b)=>a.d<b.d?1:-1)[0];if(!x||o.base==null)return null;const ref=pagoNa(x.p,x,o.m);if(!ref)return null;
- const d=o.base/ref-1;return el('span',Math.abs(d)<.005?'igual ao último pago':`${n(Math.abs(d)*100)}% mais ${d<0?'barato':'caro'} que o último pago`,'selo'+(d<-.005?' barato':d>.005?' caro':''))}
+function selo(o){const x=pagos(o.p).sort((a,b)=>a.d<b.d?1:-1)[0];if(!x||o.base==null)return null;const ref=pagoNa(x.p,x,o.m,o);if(!ref)return null;
+ const d=o.base/ref-1;// diferença absurda quase sempre é embalagem anotada errada: melhor não comparar
+ if(d>1.5||d<-.6)return el('span','confira a embalagem: não dá para comparar','mu');return el('span',Math.abs(d)<.005?'igual ao último pago':`${n(Math.abs(d)*100)}% mais ${d<0?'barato':'caro'} que o último pago`,'selo'+(d<-.005?' barato':d>.005?' caro':''))}
 const LOJA={C:'Cristóvão',S:'Soberana'};
 const linhaPago=x=>`${LOJA[x.pd]}: ${rs(x.v)} ${x.rotulo} · ${x.f} ${dm(x.d)}`;
 // excluir espera alguns segundos: dá tempo de desfazer antes de apagar da planilha
