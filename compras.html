@@ -98,6 +98,10 @@ function embalado(p,q){const [u,k]=emb(p);
  if(p.fd>1&&q){const w=p.eb?pal(p.eb):k===p.fd&&u!=='UN'?pal(u):pal('FD');return [conta_(q/p.fd,w),n(q)+' un']}
  const w=palavraDe(p),kg=p.wk||emKg(noNome(p))||emKg(EB.t[hk(origem(p.n))+emb(p)[0]]||'');
  return [conta_(q,w),kg&&q?n(Math.round(q*kg*10)/10)+' kg':'']}
+// no mínimo: sem quantidade cadastrada, vale a da nota, desde que todas digam a mesma
+function doMinimo(p,q){if(p.mu!=='KG'&&!p.fd&&p.eb!=='UN'&&q){const peso=emKg(noNome(p)),L=p.c.filter(x=>x[6]!=='K').map(x=>embL(p,x)).filter(([u,k])=>k>1&&Number.isInteger(k)&&k!==peso&&!['KG','LT','ML','BD','SC','BG'].includes(u)),ks=new Set(L.map(e=>e[1]));
+  if(ks.size===1){const [u,k]=L[0];return [conta_(q/k,pal(p.eb||(u==='UN'?'FD':u))),n(q)+' un']}}
+ return embalado(p,q)}
 const chavePed=()=>'aval-ped-'+$('pad').value;
 const lerPed=()=>{try{ped=JSON.parse(localStorage.getItem(chavePed()))||{}}catch(e){ped={}}};
 const salva=()=>{try{localStorage.setItem(chavePed(),JSON.stringify(ped))}catch(e){}conta()};
@@ -198,11 +202,14 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  vd.onchange=()=>{const v=vd.value,antes=p.loja,txt=vd.options[vd.selectedIndex].text;p.loja=v;$('st').textContent=`${p.n}: ${txt}.`;if($('pad').value&&!naLoja(p,$('pad').value))tr.remove();
   salvar({acao:'loja',senha:SENHA,produto:p.n,lojas:v}).catch(e=>{p.loja=antes;redesenhar();$('st').textContent=`Não salvou a loja de ${p.n}: ${e.message}`})};
  nm.append(el('div'),vd);const aj=el('button','corrigir','mini');aj.type='button';aj.setAttribute('aria-label','Corrigir nome e embalagem de '+p.n);aj.onclick=()=>corrigir(p,nm,aj,tr);nm.append(aj);const off=el('button','Inativar','inat');off.type='button';off.setAttribute('aria-label','Inativar '+p.n);off.onclick=()=>inativar(p,true);nm.append(off);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
+ // grava logo depois de digitar (sem precisar de Enter) e mostra o fardo na hora
+ const cx=el('div'),mostra=v=>{cx.textContent='';if(v>0){const [m,sub]=doMinimo(p,v);cx.append(el('div',curto(m),'mu'),el('div',curto(sub),'mu'))}};let espera;
+ const grava=()=>{clearTimeout(espera);const v=mi.value===''?null:Math.max(0,+mi.value||0),antes=p.min[pd];if(v===(antes??null))return;p.min[pd]=v;$('st').textContent='Salvando o mínimo…';
+  salvar({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd}).then(()=>$('st').textContent=`Mínimo de ${p.n} salvo na planilha.`,
+   e=>{p.min[pd]=antes;redesenhar();$('st').textContent=`Não salvou o mínimo de ${p.n}: ${e.message}`})};
+ mi.oninput=()=>{mostra(+mi.value);clearTimeout(espera);espera=setTimeout(grava,900)};
  // a linha só é refeita quando o foco já saiu dela, para não perder o toque seguinte
- mi.onchange=()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0),antes=p.min[pd];p.min[pd]=v;$('st').textContent='Salvando o mínimo…';
-  setTimeout(()=>{if(tr.isConnected&&!tr.contains(document.activeElement))tr.replaceWith(linha(p))});
-  salvar({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd}).then(()=>$('st').textContent='Mínimo salvo na planilha.',
-   e=>{p.min[pd]=antes;redesenhar();$('st').textContent=`Não salvou o mínimo de ${p.n}: ${e.message}`})};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));const mm=pd?p.min[pd]:null;if(mm){const [m,sub]=embalado(p,mm);tm.append(el('div',curto(m),'mu'),el('div',curto(sub),'mu'))}tr.append(nm,tm);
+ mi.onchange=()=>{grava();setTimeout(()=>{if(tr.isConnected&&!tr.contains(document.activeElement))tr.replaceWith(linha(p))})};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));if(pd){mostra(p.min[pd]);tm.append(cx)}tr.append(nm,tm);
  SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
   const c=vz('','g t'+wa),cp=vz('','cp'+wa);const es=p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!$('pad').value||x[5]===$('pad').value)).map(x=>embL(p,x)),ig=es.length&&es.every(e=>e[0]===es[0][0]&&e[1]===es[0][1])?es[0]:null,[eu,ek]=ig||[p.mu==='KG'?'KG':'UN',1],ew=pal(eu);if(q)cp.append(el('div',curto(conta_(q/ek,ew)),'qn'));if(k){const st=corDe(p,k),[m,sub]=k.t||!k.pend?embalado(p,k.t):['',''];if(m){const sp=el('span',curto(m),st?st[0]:'');if(st)sp.title=st[1];c.append(sp);if(sub)c.append(el('div',curto(sub),'mu'))}if(k.pend){c.append(el('div',k.pend,m?'mu':''),el('div','falta o peso','al'))}}if(k)c.title='contado em '+k.obs;const pg=el('div',qp?'R$ '+n2(v/qp*ek)+'/'+curto(ew[0]):(q?'s/ preço':''),'mu qn');if(qp||q)cp.append(pg);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)cp.title=det.length?det.map(x=>{const [u,k]=embL(p,x);return `${dm(x[0])}: ${conta_(x[2]/k,pal(u))} a ${rs(x[4]*k)} (${x[1]})`}).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)cp.append(el('div','média','mu'));tr.append(c,cp)});
  ['C','S'].forEach((pd,i)=>{const x=ultimoPago(p,pd),td=vz('','pp'+(i?'':' g'));if(x){const t=pagoTexto(x);td.append(el('b',t.valor),el('div',curto(t.emb),'emb'));if(t.conta)td.append(el('div',curto(t.conta),'conta'));if(t.aviso)td.append(el('div',t.aviso,'mu'));td.append(el('div',forCurto(x.f),'mu'),el('div',dm(x.d),'mu'))}tr.append(td)});tr.append(cotacao(p));
