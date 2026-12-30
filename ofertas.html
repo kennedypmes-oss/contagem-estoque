@@ -22,7 +22,7 @@ td.pg{background:color-mix(in srgb,var(--tx) 5%,transparent);white-space:nowrap}
 <div id="tela" hidden><div class="fil"><input type="search" id="busca" placeholder="Buscar produto (ex.: maionese)" aria-label="Buscar produto"><button id="pp" class="on">Por produto</button><button id="pf">Por fornecedor</button><button id="atualizar">Atualizar</button></div>
 <div class="mu">O que os vendedores mandaram. Vencidas somem; sem validade, vale só a semana. Verde = mais barato por kg ou unidade.</div></div>
 <div id="st" class="mu" role="status"></div><div id="lista"></div><div id="desfazer" hidden><span>Oferta excluída.</span><button id="volta">Desfazer</button></div>
-</main><script src="config.js"></script><script src="preco.js?v=2"></script><script>
+</main><script src="config.js"></script><script src="preco.js?v=3"></script><script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e');
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7);
@@ -39,12 +39,9 @@ function oferta(r,hoje){const [id,data,f,,p,marca,emb_,tam,med,fardo,preco,de,pr
  const fim=v&&!/confirmar/i.test(o)?anoDe(v[3]||v[1],v[4]||v[2],dia):'',ate=fim>=dia?fim:'';
  const h=new Date(hoje+'T12:00'),seg=isoDia(new Date(h.getFullYear(),h.getMonth(),h.getDate()-(h.getDay()+6)%7,12));
  if(ate?ate<hoje:dia<seg)return null;
- const q=+fardo||0,un=de==='fardo'?(q?preco/q:null):+preco;let base=un,m='un',falta=un==null?'quantidade na caixa não informada':'';
- const tam_=+tam&&med&&med!=='un'?{v:med==='g'||med==='ml'?tam/1000:+tam,m:med==='ml'||med==='L'?'L':'kg'}:null;
- if(PESO.test(p)){const t=tam_||(/pre[cç]o (por|do) (kg|quilo)/i.test(o)?{v:1,m:'kg'}:tamNome(p));
-  m=t?t.m:'kg';base=un!=null&&t?un/t.v:null;if(!t)falta='peso não informado'}
+ const q=+fardo||0,c=calcOferta(p,(PROD.get(p)||{}).mu||'UN',emb_,tam,med,fardo,preco,de,o);
  const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').replace(/^\s*\(|\)\s*$/g,'').split(/;|,(?!\d)/).map(s=>s.trim()).filter(s=>s&&!(ate&&/^(validade|v[aá]lid)/i.test(s)));
- return{ids:[id],tam:tam_,p,f,marca,dia,ate,base,m,falta,preco:+preco,como:de==='fardo'?'a caixa'+(q>1?' com '+n(q):''):'a unidade',emb:[emb_,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
+ return{ids:[id],tam:c.tam,p,f,marca,dia,ate,base:c.v,m:c.m,falta:c.falta,preco:+preco,pacote:c.pacote,emb:[emb_,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
 // último preço pago por kg/L/unidade na mesma medida da oferta; null quando não dá para comparar
 // só compara na mesma medida e, por unidade, no mesmo tamanho
 function refDe(x,o){const c=x&&x.calc;if(!c||c.m!==o.m)return null;if(o.m==='un'){const a=o.tam,t=tamNome(x.p.n);if(a&&t&&(a.m!==t.m||Math.abs(a.v/t.v-1)>.05))return null}return c.v}
@@ -78,7 +75,7 @@ function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca'
    its.forEach((o,i)=>{const tr=tb.insertRow();if(!i){tr.className='ini';const nm=el('td',lim(k),'pr');nm.rowSpan=its.length;tr.append(nm);
       ['C','S'].forEach(pd=>{const c=celPago(ps.find(x=>x.pd===pd));c.rowSpan=its.length;tr.append(c)})}
     const p=el('td',null,'v dv'+(best&&!i&&modo==='p'?' best':''));
-    if(o.base!=null){p.append(el('b',rs(o.base)+'/'+o.m));if(Math.abs(o.base-o.preco)>.005)p.append(el('div',o.como+': '+rs(o.preco)))}else p.append(el('b',rs(o.preco)),el('div',o.como+', '+o.falta,'mu'));
+    if(o.base!=null)p.append(el('b',rs(o.base)+'/'+o.m),el('div',lim(o.pacote)));else p.append(el('b',rs(o.preco)),el('div',lim(o.pacote)+', '+o.falta,'mu'));
     const f=el('td');f.append(el('div',lim(o.f),'f'),el('div',[o.marca,o.emb,dm(o.dia)].filter(Boolean).join(' · '),'mu'),el('div',[o.ate?'vale até '+dm(o.ate):'vale na semana',o.cond].filter(Boolean).join(' · '),'mu'));
     if(o.min)f.append(el('div',o.min,'min'));if(o.obs)f.append(el('div',o.obs,'mu'));
     const c=el('td'),s=selo(o);if(s)c.append(s);const bt=el('td'),b=el('button','Excluir','x');b.onclick=()=>excluir(o);bt.append(b);tr.append(p,f,c,bt)})})});

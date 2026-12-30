@@ -43,7 +43,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 .rol td.co span.ja{display:flex;gap:4px;justify-content:center;align-items:baseline;white-space:nowrap;border:0;padding:0;margin:1px 0}
 .rol td.co span.ja b{font-size:14px}.rol td.co span.ja small{font-size:12px;color:var(--mu)}
 .rol td.co span.ja.bom b{color:#2e7d32}@media(prefers-color-scheme:dark){.rol td.co span.ja.bom b{color:#66c06a}}
-.rol td.co span.ja{cursor:pointer}.rol td.co button.vm{border:0;background:none;color:var(--mu);font-size:12px;text-decoration:underline;padding:0 4px}
+.rol td.co span.ja{cursor:pointer;flex-wrap:wrap}.rol td.co span.pac{flex-basis:100%;font-size:12.5px;white-space:nowrap}.rol td.co span.pac.al{color:#8a5a00;font-weight:600}.rol td.co button.vm{border:0;background:none;color:var(--mu);font-size:12px;text-decoration:underline;padding:0 4px}
 .rol td.co .det{text-align:left;font-size:12.5px;white-space:normal;min-width:190px;max-width:240px;margin:2px auto}.rol td.co .det>div{border-top:1px solid var(--ln);padding:3px 0}.rol td.co .det button{border:0;background:none;padding:0 4px;color:var(--mu);font-size:12px;float:right}
 .rol td.co>button{padding:0 10px;font-size:13px}
 .rol td.for{min-width:120px;max-width:170px;text-align:center}.rol td.for label{display:inline-block;margin:1px;font-size:12px}
@@ -73,7 +73,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 <div class="mu leg">Cor do fornecedor, por quantas vezes compramos o produto com ele:<span style="background:#2d5f9e;color:#fff">mais</span><span style="background:#86ade0;color:#000">médio</span><span style="background:#cfe0f5;color:#000">pouco</span><span>nunca (vende o mesmo tipo)</span></div><div id="lista"></div><div id="saida"></div></div></main>
 <div id="folha"></div>
 <footer id="rodape" hidden><button class="p" id="gerar">Montar cotações</button></footer>
-<script src="config.js"></script><script src="preco.js?v=2"></script>
+<script src="config.js"></script><script src="preco.js?v=3"></script>
 <script>
 let D=[],TODOS=[],SUP={};
 // nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
@@ -115,29 +115,32 @@ const forCurto=f=>lim(f).replace(/ (Distribuidor|Dist|Embalagens).*$/,'');
 const ordA=(a,b)=>{const x=lim(a).split(', '),y=lim(b).split(', ');for(let i=0;i<Math.max(x.length,y.length);i++){const c=(x[i]||'').localeCompare(y[i]||'','pt',{numeric:true,sensitivity:'base'});if(c)return c}return 0};
 // preço do vendedor (encarte ou WhatsApp) convertido para kg ou unidade; suf diz quando não deu para converter
 const nomeF=f=>lim(f).toLowerCase().replace(/ (distribuidor|dist|embalagens)\b.*$/,'').trim();
-function doZap(r,mu){const [id,data,f,pad,,marca,emb,tam,med,fardo,preco,de,,,obs]=r,q=+fardo||0,un=de==='fardo'?(q?preco/q:null):+preco;
- const kg=med==='g'||med==='ml'?tam/1000:med==='kg'||med==='L'?+tam:0,v=mu==='KG'?(un!=null&&kg?un/kg:null):un;
+function doZap(r,mu){const [id,data,f,pad,nome,marca,emb,tam,med,fardo,preco,de,,,obs]=r,q=+fardo||0,c=calcOferta(nome,mu,emb,tam,med,fardo,preco,de,obs);
  const m=/^\s*whatsapp\s+(\d\d?)\/(\d\d?)/i.exec(obs||''),lanc=String(data).slice(0,10);let d=lanc;
  if(m){const md=m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');d=lanc.slice(0,4)+'-'+md;if(d>lanc)d=(lanc.slice(0,4)-1)+'-'+md}
- return[d,f,v!=null?v:+preco,pad,{id,suf:v!=null?'':de==='fardo'?'a caixa':'a un',marca,emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),obs:obs||''}]}
+ return[d,f,c.v!=null?c.v:+preco,pad,{id,m:c.m,falta:c.falta,pacote:c.pacote,marca,emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),suf:de==='fardo'?'a caixa':'a un',obs:obs||''}]}
+// cotação digitada à mão vale por unidade de estoque; em matéria-prima contada por pacote, divide pelo peso do nome
+function valorCot(p,x){if(x[4])return x[2];const t=p.mu!=='KG'&&PESO.test(p.n)?tamNome(p.n):null;return t?x[2]/t.v:x[2]}
+function medidaCot(p,x){if(x[4])return x[4].falta?null:x[4].m;if(p.mu==='KG')return'kg';if(!PESO.test(p.n))return'un';const t=tamNome(p.n);return t?t.m:null}
+const textoCot=(p,x)=>rs(valorCot(p,x))+(medidaCot(p,x)?'/'+medidaCot(p,x):x[4]?' '+x[4].suf:' a un')
 const condicao=o=>/m[ií]nim|validade|v[aá]lid[oa]|at[eé] \d|at[eé] o dia|enquanto durar|vence/i.test(o||'');
 function cotacao(p){const td=el('td',null,'co g'),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
- const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,chave=x=>nomeF(x[1])+x[3]+(x[4]&&x[4].marca||''),comp=x=>!(x[4]&&x[4].suf);
+ const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,chave=x=>nomeF(x[1])+x[3]+(x[4]&&x[4].marca||''),comp=x=>!!medidaCot(p,x);
  // os que dão para comparar vêm antes, do mais barato ao mais caro
- const rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(chave(x))&&vistos.add(chave(x))).sort((a,b)=>comp(b)-comp(a)||a[2]-b[2]);
+ const rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(chave(x))&&vistos.add(chave(x))).sort((a,b)=>comp(b)-comp(a)||valorCot(p,a)-valorCot(p,b));
  // em destaque: o mais barato e o do vendedor de quem mais se compra
  const vezes=new Map(p.s.map(([f,v])=>[nomeF(f),v])),mx=Math.max(0,...rec.map(x=>vezes.get(nomeF(x[1]))||0)),barato=rec[0]&&comp(rec[0])?rec[0]:null,sempre=mx?rec.find(x=>vezes.get(nomeF(x[1]))===mx):null;
  const top=[...new Set([barato,sempre].filter(Boolean))];if(!top.length&&rec.length)top.push(rec[0]);
- const preco=x=>rs(x[2])+(x[4]&&x[4].suf?' '+x[4].suf:'');
+ const preco=x=>textoCot(p,x);
  const excluir=x=>{const [d,f,pr,pd,z]=x,ex=el('button','✕');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
   let t;ex.onclick=async ev=>{ev.stopPropagation();if(!t){ex.textContent='Excluir?';t=setTimeout(()=>{t=0;ex.textContent='✕'},5000);return}
    clearTimeout(t);const corpo=z?{acao:'apagarresposta',senha:SENHA,id:z.id}:{acao:'descotar',senha:SENHA,produto:p.n,data:d,fornecedor:f,preco:pr,padaria:pd};
    p.q.splice(p.q.indexOf(x),1);td.replaceWith(cotacao(p));$('st').textContent='Cotação excluída.';
    salvar(corpo).catch(err=>{p.q.push(x);redesenhar();$('st').textContent=`Não excluiu a cotação de ${p.n}: ${err.message}`})};return ex};
- const item=(x,c)=>{const e=el('span',null,c);e.append(el('b',preco(x)),el('small',forCurto(x[1])));if(x[4]&&condicao(x[4].obs)){const a=el('small','⚠','al');a.title=x[4].obs;e.append(a)}return e};
+ const item=(x,c)=>{const e=el('span',null,c);e.append(el('b',preco(x)),el('small',forCurto(x[1])));if(x[4]&&condicao(x[4].obs)){const a=el('small','⚠','al');a.title=x[4].obs;e.append(a)}if(x[4]){const l=el('span',x[4].falta?`${x[4].pacote}, ${x[4].falta}`:x[4].pacote,x[4].falta?'pac al':'pac');e.append(l)}return e};
  const det=el('div',null,'det');det.hidden=true;
  (rec.length?rec:todas.slice(0,1)).forEach(x=>{const [d,f,,pd,z]=x,l=el('div');l.append(el('b',preco(x)),' '+lim(f),excluir(x));
-  l.append(el('div',[z&&z.marca,z&&z.emb,dm(d),pd?'cotado pela '+(PAD[pd]||pd):''].filter(Boolean).join(' · '),'mu'));
+  l.append(el('div',[z&&z.marca,z&&z.pacote,z&&z.falta,dm(d),pd?'cotado pela '+(PAD[pd]||pd):''].filter(Boolean).join(' · '),'mu'));
   if(z&&z.obs.replace(/^\s*whatsapp\s*[\d/]*/i,'').trim())l.append(el('div',z.obs,condicao(z.obs)?'al':'mu'));det.append(l)});
  const abre=()=>{det.hidden=!det.hidden;mais.textContent=det.hidden?rotulo:'fechar';mais.setAttribute('aria-expanded',!det.hidden)};
  const outros=rec.length-top.length,rotulo=outros>0?`ver mais ${outros}`:'detalhes',mais=el('button',rotulo,'vm');mais.type='button';mais.setAttribute('aria-expanded','false');mais.onclick=abre;
@@ -277,7 +280,7 @@ function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value
  D.forEach(p=>{if(ped[p.n])pedido(p)});
  itens().forEach(([nome,v])=>{const l=v.q>0?`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`:paraVendedor(nome);if(!v.f.length)sem.push(nome);
   v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l);(porI[f]=porI[f]||[]).push([nome,v.q||'',v.u])});
-  const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7&&!(x[4]&&x[4].suf)).sort((a,b)=>a[2]-b[2])[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${rs(rec[2])} na ${lim(rec[1])} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
+  const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7&&medidaCot(p,x)).sort((a,b)=>valorCot(p,a)-valorCot(p,b))[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${textoCot(p,rec)} na ${lim(rec[1])} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
  if(!itens().length){out.append(el('div','Marque "cotar" em pelo menos um produto.','card'));}
  const aviso=(t,l)=>{const c=el('div',null,'card');c.append(el('h2',t));l.forEach(x=>c.append(el('div',x)));out.append(c)};
  if(ja.length)aviso('Já cotado nos últimos 7 dias (talvez não precise cotar de novo)',ja);

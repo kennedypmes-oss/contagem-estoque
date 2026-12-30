@@ -37,4 +37,16 @@ function ultimoPago(p,pd){const l=ultimo(p,pd);if(!l)return null;const [u,k]=emb
  else aviso='falta o peso';
  return{d:l[0],f:l[1],base,nota,rotulo,calc,aviso}}
 // desenho igual nas duas telas: cálculo grande, preço da nota embaixo
-const pagoTexto=x=>x.calc?{grande:rs(x.calc.v)+'/'+x.calc.m,nota:Math.abs(x.calc.v-x.nota)>.005?`${x.rotulo}: ${rs(x.nota)}`:''}:{grande:rs(x.nota),nota:`${x.rotulo}, ${x.aviso}`};
+// a embalagem aparece sempre; só se cala quando ela é a própria unidade da conta
+const pagoTexto=x=>x.calc?{grande:rs(x.calc.v)+'/'+x.calc.m,nota:x.rotulo===x.calc.m||(x.rotulo==='unidade'&&Math.abs(x.calc.v-x.nota)<.005)?'':`${x.rotulo}: ${rs(x.nota)}`}:{grande:rs(x.nota),nota:`${x.rotulo}, ${x.aviso}`};
+// o que o vendedor mandou: preço por kg/L (matéria-prima e afins) ou por unidade, e a embalagem como veio. Sem peso ou quantidade, não calcula.
+function calcOferta(nome,mu,emb_,tam,med,fardo,preco,de,obs){const q=+fardo||0,un=de==='fardo'?(q?preco/q:null):+preco;
+ const t=+tam&&med&&med!=='un'?{v:med==='g'||med==='ml'?tam/1000:+tam,m:med==='ml'||med==='L'?'L':'kg'}:null,porKg=/pre[cç]o (por|do) (kg|quilo)/i.test(obs||'');
+ const peso=PESO.test(nome)||mu==='KG',tc=t||(porKg?{v:1,m:'kg'}:null);
+ let v=un,m='un',falta=un==null?'sem quantidade na caixa':'';
+ if(peso){m=tc?tc.m:'kg';v=un!=null&&tc?un/tc.v:null;if(un!=null&&!tc)falta='sem peso'}
+ const tamanho=t?(t.v<1?n(t.v*1000)+(t.m==='L'?' ml':' g'):n(t.v)+' '+t.m):'',nomeEmb=String(emb_||'').trim(),com=tamanho&&!/\d/.test(nomeEmb)?' de '+tamanho:'';
+ const total=de==='fardo'?+preco:q>1?preco*q:+preco;
+ const pacote=porKg&&!t?'preço do kg':q>1||de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}: ${rs(total)}`:`${nomeEmb||(peso?'pacote':'unidade')}${com}: ${rs(+preco)}`;
+ return{v,m,falta,tam:t,pacote}}
+
