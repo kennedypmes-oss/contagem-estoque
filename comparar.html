@@ -21,6 +21,7 @@ th,td{text-align:center;vertical-align:middle}th{min-width:170px}th.pr,td.pr{min
 .op.best{background:none;border:2px dashed #7fb783}.tag{background:#e7f4e8;color:#1e5c22;border:1px solid #7fb783;white-space:nowrap;display:inline-block}
 .op.sel,.op.best.sel{background:#2d5f9e;border:3px solid #16365e;color:#fff;box-shadow:0 3px 10px rgba(22,54,94,.35)}.op.sel div,.op.sel .mu{color:#fff}.op.sel .av{color:#1c1b19}.op.sel .tag{background:#fff;border-color:#fff}.op.sel input{accent-color:#16365e}
 .acoes{display:flex;gap:6px;justify-content:center;margin-top:4px}.op.sel .mini{background:transparent;border-color:#cfe0f5;color:#fff}.op.sel .ok{background:#fff;border-color:#fff;color:#16365e;font-weight:800;padding:2px 16px}
+.dif{background:#fdf1d6;border:2px solid #c98a00;border-radius:10px;color:#1c1b19;padding:8px 12px;margin:12px auto 0;max-width:760px;font-size:13.5px}.dif div{margin-top:4px}
 .foi{color:var(--mu);font-weight:700;font-size:13px}
 td.pr.fechado{background:#1e5c22;color:#fff}td.pr.fechado .mu{color:#fff}td.pr.fechado button{background:transparent;color:#fff;border-color:#fff}.selo{margin-top:6px;font-weight:800;font-size:13px}
 .ped1{display:flex;flex-direction:column;align-items:center;margin-bottom:8px}.ped1 small{font-weight:700;font-size:12.5px}.ped1 span{font-size:12px;color:var(--mu)}
@@ -135,6 +136,7 @@ function pedidos(){const box=$('pedidos');box.textContent='';
   const conf=botao('Marcar como pedido enviado',()=>{conf.disabled=true;agir({acao:'fechar',ids:l.map(x=>x.id)},'Pedido guardado na planilha.')},'conf');conf.hidden=!ZAP.has(msg);
   c.append(botao('Enviar pedido no WhatsApp',()=>{window.open(linkZap(ct[2],msg),'_blank','noopener');ZAP.add(msg);conf.hidden=false},'zap'),conf);return c}));
  const ja={};enviados().forEach(x=>(ja[x.data+'|'+x.f+'|'+x.pad]=ja[x.data+'|'+x.f+'|'+x.pad]||[]).push(x));
+ conferencia(box);
  secao('Pedidos já enviados',Object.keys(ja).sort().reverse().map(k=>{const l=ja[k],{data,f,pad}=l[0],c=el('section',null,'pc ja');card(c,lim(f),pad,'enviado '+dm(data));
   l.forEach(x=>{const r=D.res.find(y=>y.id===x.id);item(c,x.p,[x.marca,r?descEmb(r):x.emb].filter(Boolean).join(' · '),`${n(x.q)} ${r?unid(r):''} × ${rs(x.preco)} = ${rs(x.total)}`,excluir(()=>agir({acao:'apagarpedido',id:x.id},'Item excluído do pedido enviado.')))});
   c.append(el('div','Total: '+rs(l.reduce((a,x)=>a+x.total,0)),'tot'));return c}))}
@@ -162,6 +164,12 @@ function conferir(C,compras,hoje){
   const datas=new Set(nf.filter(r=>itens.some(x=>x.p===r[2])).map(r=>r[0]));
   [...new Set(nf.filter(r=>datas.has(r[0])&&!itens.some(x=>x.p===r[2])).map(r=>r[2]))].forEach(p=>out.push(`${cab}: veio ${p} na nota sem estar no pedido.`))});
  return out}
+// diferenças entre o que foi pedido e o que veio na nota; busca as compras só quando há pedido enviado
+let NF=null,NFD=null;
+function conferencia(box){if(!(D.pedidos||[]).length)return;
+ if(NFD!==D){NFD=D;NF=null;api({acao:'compras'}).then(b=>{NF=b.compras;pedidos()}).catch(()=>{NFD=null})}
+ if(!NF)return;const av=conferir({...D,pedidos:D.pedidos.filter(r=>daLoja({pad:r[3]}))},NF,new Date().toLocaleDateString('sv-SE'));if(!av.length)return;
+ const c=el('div',null,'dif');c.append(el('b','Atenção: pedido diferente da nota'),...av.map(t=>el('div',t)));box.append(c)}
 async function conferirPedidos(){const [C,B]=await Promise.all([api({acao:'comparar'}),api({acao:'compras'})]);return{pedidos:C.pedidos.length,avisos:conferir(C,B.compras,new Date().toLocaleDateString('sv-SE'))}}
 
 // folha com os pedidos já enviados, um quadro por dia, fornecedor e padaria
