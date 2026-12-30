@@ -34,7 +34,7 @@ td.pr.fechado{background:#1e5c22;color:#fff}td.pr.fechado .mu{color:#fff}td.pr.f
 <h1>Comparar cotações</h1><div><a href="inicio.html">Início</a> · <a href="compras.html">Compras e cotação</a></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div>
-<div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><button id="imprimir">Imprimir pedidos enviados</button><button id="limpar">Excluir comparações</button><span class="mu">Cotações dos últimos 10 dias. Azul = o que você escolheu, toque em OK para pôr no pedido · tracejado verde = sugestão mais barata.</span></div>
+<div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><button id="imprimir">Imprimir pedidos enviados</button><button id="limpar">Excluir comparações</button><span class="mu"><span id="periodo">Cotações do WhatsApp da semana.</span> Azul = o que você escolheu, toque em OK para pôr no pedido · tracejado verde = sugestão mais barata.</span></div>
 <div id="lista"></div><div id="pedidos" class="ped"></div></div><div id="impresso"></div></main>
 <script src="config.js"></script>
 <script>
@@ -46,10 +46,20 @@ const API=window.API_URL;let SENHA='',D=null;
 async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify({senha:SENHA,...c}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
 const botao=(t,f,c)=>{const b=el('button',t,c);b.type='button';b.onclick=f;return b};
 let fila=Promise.resolve(),pend=0;const QT={},ZAP=new Set;
+// a tela é o resumo do WhatsApp da semana, de segunda a sexta (sábado e domingo mostram a que acabou)
+const isoDia=d=>d.toLocaleDateString('sv-SE');
+function semana(hoje=new Date()){const s=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-(hoje.getDay()+6)%7,12),x=new Date(s);x.setDate(x.getDate()+4);return[isoDia(s),isoDia(x)]}
+// data da conversa escrita na observação ("WhatsApp dd/mm"); null = não veio do WhatsApp
+function dataZap(x){if(!/^\s*whatsapp/i.test(x.obs||''))return null;const m=/^\s*whatsapp\s+(\d\d?)\/(\d\d?)/i.exec(x.obs),lanc=String(x.data).slice(0,10);if(!m)return lanc;
+ const dm2=m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'),a=+lanc.slice(0,4),d=a+'-'+dm2;return d>lanc?(a-1)+'-'+dm2:d}
+function soSemana(r){const[de,ate]=semana();r.res=r.res.filter(x=>{const d=dataZap(x);return d&&d>=de&&d<=ate});
+ const ids=new Set(r.res.map(x=>x.id)),tem=new Set(r.res.map(x=>x.f+'|'+x.p+'|'+x.pad));
+ r.env=r.env.filter(x=>tem.has(x.f+'|'+x.p+'|'+x.pad));r.todos=r.pedidos;r.pedidos=r.pedidos.filter(x=>ids.has(x[0]));
+ const br=d=>d.slice(8)+'/'+d.slice(5,7);$('periodo').textContent=`Cotações do WhatsApp da semana (seg ${br(de)} a sex ${br(ate)}).`;return r}
 async function carregar(){await fila;const r=await api({acao:'comparar'});
  r.env=r.enviadas.map(([id,data,f,pad,p,q,un])=>({data,f,pad,p,q:+q||0,un}));
  r.res=r.respostas.map(([id,data,f,pad,p,marca,emb,tam,med,fardo,preco,de,prazo,pag,obs,pedir,fechado,ok])=>({id,data,f,pad,p,marca,emb,tam:+tam||0,med,fardo:+fardo||0,preco:+preco,de,prazo,pag,obs,pedir:+pedir||0,fechado,ok:ok||''}));
- D=r;desenha()}
+ D=soSemana(r);desenha()}
 // gravações em ordem, sem esperar a planilha para mostrar a mudança
 function gravar(corpo,msg){$('st').textContent='Salvando…';pend++;fila=fila.then(()=>api(corpo)).then(()=>{if(!--pend)$('st').textContent=msg},async e=>{pend--;$('st').textContent='Não deu certo: '+e.message;try{const r=fila;fila=Promise.resolve();await carregar();fila=r}catch(x){}})}
 const marcado=x=>x.pedir>0&&!x.fechado,noPedido=x=>marcado(x)&&!!x.ok;
@@ -79,7 +89,7 @@ function lancar(td,p,f,pad){const bt=botao('+ lançar',()=>{bt.hidden=true;const
   se=ops=>{const s=el('select');ops.forEach(([v,r])=>{const o=el('option',r);o.value=v;s.append(o)});fm.append(s);return s};
   const marca=ip('Marca'),emb=ip('Embalagem (balde, lata…)'),tam=ip('Peso ou tamanho de cada','number'),med=se([['kg','kg'],['g','g'],['L','litro'],['ml','ml'],['un','unidade']]),fardo=ip('Quantos na caixa (1 = avulso)','number'),preco=ip('Preço','number'),de=se([['un','preço de cada unidade'],['fardo','preço da caixa/fardo']]);
   preco.required=true;const ok=el('button','Salvar','p'),nao=botao('Cancelar',()=>{fm.remove();bt.hidden=false});fm.append(ok,nao);td.append(fm);marca.focus();
-  fm.onsubmit=e=>{e.preventDefault();ok.disabled=true;agir({acao:'resposta',fornecedor:f,padaria:pad,itens:[{produto:p,marca:marca.value,embalagem:emb.value,tamanho:tam.value,medida:med.value,no_fardo:fardo.value,preco:preco.value,preco_de:de.value}]},'Resposta lançada.')}},'mini');td.append(bt)}
+  fm.onsubmit=e=>{e.preventDefault();ok.disabled=true;agir({acao:'resposta',fornecedor:f,padaria:pad,itens:[{produto:p,marca:marca.value,embalagem:emb.value,tamanho:tam.value,medida:med.value,no_fardo:fardo.value,preco:preco.value,preco_de:de.value,obs:'WhatsApp '+[isoDia(new Date()),semana()[1]].sort()[0].split('-').slice(1).reverse().join('/')}]},'Resposta lançada.')}},'mini');td.append(bt)}
 const nomePad=pad=>pad==='C'?'Cristovao':pad==='S'?'Soberana':'As duas';
 const curtoF=f=>lim(f).replace(/ (Distribuidor|Dist)$/,'');
 const unid=x=>porFardo(x)?'cx/fardo':'un';
@@ -93,7 +103,7 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
  const fechado=([p,pad])=>{const l=res.filter(x=>x.p===p&&x.pad===pad);return l.some(x=>noPedido(x)||x.fechado)&&!l.some(x=>marcado(x)&&!x.ok)};
  const vis=[...linhas.values()].filter(l=>!feito(l)).sort((a,b)=>fechado(a)-fechado(b)||lim(a[0]).localeCompare(lim(b[0]),'pt',{numeric:true}));
  const forns=[...new Set([...env,...res].filter(x=>vis.some(([p,pad])=>x.p===p&&x.pad===pad)).map(x=>x.f))].sort((a,b)=>a.localeCompare(b));
- if(!vis.length){box.append(el('div',linhas.size?'Nada em aberto: os pedidos enviados estão abaixo.':'Nenhuma cotação nos últimos 10 dias. Envie uma pela tela Compras e cotação.','card'));pedidos();return}
+ if(!vis.length){box.append(el('div',linhas.size?'Nada em aberto: os pedidos enviados estão abaixo.':'Nenhuma cotação do WhatsApp nesta semana. Peça para o Claude atualizar as cotações.','card'));pedidos();return}
  const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead().insertRow(),th=(x,c)=>{const e=el('th',x,c);h.append(e);return e};
  th('Produto','pr');th('Pedir','q');forns.forEach(f=>{const c=th(lim(f)),rf=res.filter(x=>x.f===f),cond=[...new Set(rf.flatMap(x=>[x.prazo,x.pag]).filter(Boolean))].join(' · ');
   c.append(el('div',rf.length?cond||'respondeu':'aguardando resposta','mu'))});
@@ -166,16 +176,16 @@ function conferir(C,compras,hoje){
  return out}
 // diferenças entre o que foi pedido e o que veio na nota; busca as compras só quando há pedido enviado
 let NF=null,NFD=null;
-function conferencia(box){if(!(D.pedidos||[]).length)return;
+function conferencia(box){if(!(D.todos||[]).length)return;
  if(NFD!==D){NFD=D;NF=null;api({acao:'compras'}).then(b=>{NF=b.compras;pedidos()}).catch(()=>{NFD=null})}
- if(!NF)return;const av=conferir({...D,pedidos:D.pedidos.filter(r=>daLoja({pad:r[3]}))},NF,new Date().toLocaleDateString('sv-SE'));if(!av.length)return;
+ if(!NF)return;const av=conferir({...D,pedidos:D.todos.filter(r=>daLoja({pad:r[3]}))},NF,new Date().toLocaleDateString('sv-SE'));if(!av.length)return;
  const c=el('div',null,'dif');c.append(el('b','Atenção: pedido diferente da nota'),...av.map(t=>el('div',t)));box.append(c)}
 async function conferirPedidos(){const [C,B]=await Promise.all([api({acao:'comparar'}),api({acao:'compras'})]);return{pedidos:C.pedidos.length,avisos:conferir(C,B.compras,new Date().toLocaleDateString('sv-SE'))}}
 
 // folha com os pedidos já enviados, um quadro por dia, fornecedor e padaria
 function imprimir(){const box=$('impresso');box.textContent='';const por={};
  enviados().forEach(x=>(por[x.data+'|'+x.f+'|'+x.pad]=por[x.data+'|'+x.f+'|'+x.pad]||[]).push(x));
- const chaves=Object.keys(por).sort().reverse();if(!chaves.length){$('st').textContent='Nenhum pedido enviado nos últimos 10 dias.';return}
+ const chaves=Object.keys(por).sort().reverse();if(!chaves.length){$('st').textContent='Nenhum pedido enviado nesta semana.';return}
  box.append(el('h1','Pedidos enviados'));
  chaves.forEach(k=>{const l=por[k],{data,f,pad}=l[0],s=el('section'),t=el('table'),linha=(cels,tag)=>{const tr=t.insertRow();cels.forEach((c,i)=>tr.append(el(tag||'td',c,i>1?'d':null)))};
   s.append(el('b',`${lim(f)} - ${pad==='C'?'Cristovao Colombo':pad==='S'?'Soberana':'As duas padarias'} - enviado em ${dm(data)}`),t);
