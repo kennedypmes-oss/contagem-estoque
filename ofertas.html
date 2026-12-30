@@ -22,7 +22,7 @@ td.pg{background:color-mix(in srgb,var(--tx) 5%,transparent);white-space:nowrap}
 <div id="tela" hidden><div class="fil"><input type="search" id="busca" placeholder="Buscar produto (ex.: maionese)" aria-label="Buscar produto"><button id="pp" class="on">Por produto</button><button id="pf">Por fornecedor</button><button id="atualizar">Atualizar</button></div>
 <div class="mu">O que os vendedores mandaram. Vencidas somem; sem validade, vale só a semana. Verde = mais barato por kg ou unidade.</div></div>
 <div id="st" class="mu" role="status"></div><div id="lista"></div><div id="desfazer" hidden><span>Oferta excluída.</span><button id="volta">Desfazer</button></div>
-</main><script src="config.js"></script><script src="preco.js?v=4"></script><script>
+</main><script src="config.js"></script><script src="preco.js?v=5"></script><script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e');
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7);
@@ -83,7 +83,7 @@ function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca'
 async function carregar(){apaga();const [r,b]=await Promise.all([api({acao:'comparar',dias:45}),api({acao:'compras'})]),hoje=isoDia(new Date()),vistos=new Map;
  ORIG=Object.fromEntries((b.nomes||[]).map(([de,para])=>[para,de]));lerEmb(b.embalagens,(b.embNovas||[]).map(([x,...y])=>[origem(x),...y]));
  PROD=new Map(b.produtos.map(c=>[c[0],{n:c[0],mu:c[1]||'UN',fd:c[5]||0,wk:c[6]||0,eb:c[7]||'',c:[]}]));
- b.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=PROD.get(nome);if(p&&s!=='L'&&s!=='E')p.c.push([d,f,q,p.mu,pr||null,pad])});
+ b.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=PROD.get(nome);if(p&&s!=='L'&&s!=='E')p.c.push([d,f,q,p.mu,pr||null,pad,s])});
  // a mesma oferta lançada duas vezes aparece uma vez (vale a mais nova); excluir apaga as duas
  OF=[];r.respostas.slice().reverse().forEach(x=>{const o=oferta(x,hoje);if(!o)return;const k=[o.p,o.f,o.marca,o.emb].join('|'),ja=vistos.get(k);if(ja)ja.ids.push(...o.ids);else{vistos.set(k,o);OF.push(o)}});desenha()}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';

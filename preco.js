@@ -18,17 +18,21 @@ const emKg=t=>{const m=String(t).match(/^([\d,]+)\s?(kg|g)$/i);return m?parseFlo
 function palavraDe(p){if(p.eb&&!(p.fd>1))return pal(p.eb);const t=p.n.toLowerCase(),a=[[/\bbalde\b/,'BD'],[/\blata\b/,'LT'],[/\bbisnaga\b/,'BIS'],[/\bsach/,'SH'],[/\bgarrafa\b|\bgf\b/,'GRF'],[/\bpet\b/,'UN'],[/\bpct\b|\bpacote\b/,'PC'],[/\bpote\b/,'PT'],[/\bbag\b/,'BG'],[/\bsaco\b/,'SC']].find(x=>x[0].test(t));
  if(a)return pal(a[1]);const [u,k]=emb(p);return k>1?pal('UN'):pal(u)}
 const descEmb=(p,u,k)=>{const w=pal(u)[0];if(p.mu==='KG')return u==='KG'?'':`${w} de ${n(k)} kg`;if(k>1)return emKg(noNome(p))===k?`${w} de ${n(k)} kg`:`${w} com ${n(k)}`;const t=EB.t[hk(origem(p.n))+u]||noNome(p)||'';return t?`${w} de ${t}`:w};
-function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
+function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q,u[0][6]]}
+// compra marcada 'K' na planilha: num produto contado por pacote, a quantidade e o preço estão em kg.
+// Aqui não se divide pelo peso de novo; o peso do pacote só serve para voltar ao preço da nota.
+function embL(p,x){const [u,k]=emb(p,x[1],x[0]);if(x[6]==='K'&&p.mu!=='KG'&&k===1){const t=tamNome(p.n)||(p.wk?{v:p.wk}:null);if(t)return[u==='UN'||u==='KG'?'PC':u,t.v]}return[u,k]}
 // matéria-prima, frios e laticínios: por kg ou litro; o resto (embalagem, mercearia, bebidas, uso): por unidade
 const PESO=/^(MP|CARNE|FRIOS|QUEIJO|MARGARINA|MANTEIGA|REQUEIJ[AÃ]O|LEITE),/i;
 const tamNome=nome=>{const m=[...String(nome).matchAll(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/gi)].pop();if(!m)return null;const v=parseFloat(m[1].replace(',','.')),u=m[2].toLowerCase();return v?{v:u==='g'||u==='ml'?v/1000:v,m:u==='ml'||u==='l'?'L':'kg'}:null};
 // último preço pago: "nota" é o preço como veio (na embalagem comprada) e "calc" o preço por kg, litro ou unidade.
 // Nada é chutado: sem peso ou com a embalagem duvidosa, calc fica vazio e "aviso" diz o motivo.
-function ultimoPago(p,pd){const l=ultimo(p,pd);if(!l)return null;const [u,k]=emb(p,l[1],l[0]),w=pal(u),de=descEmb(p,u,k),base=l[2];
- const precos=p.c.filter(x=>x[4]).map(x=>x[4]).sort((a,b)=>a-b),meio=precos[precos.length>>1],fora=(a,b)=>a>b*4||b>a*4;
+function ultimoPago(p,pd){const l=ultimo(p,pd);if(!l)return null;const emKilo=l[3]==='K'&&p.mu!=='KG',[u,k]=embL(p,[l[0],l[1],0,0,0,0,l[3]]),w=pal(u),de=descEmb(p,u,k),base=l[2];
+ const precos=p.c.filter(x=>x[4]).map(x=>x[4]*(x[6]==='K'&&p.mu!=='KG'?embL(p,x)[1]:1)).sort((a,b)=>a-b),meio=precos[precos.length>>1],fora=(a,b)=>a>b*4||b>a*4;
  let nota=base*k,rotulo=de&&de!==w[0]?w[0]+de.slice(w[0].length):w[0],calc=null,aviso='';
  const tam=tamNome(de)||tamNome(p.n)||(p.wk?{v:p.wk,m:'kg'}:null);
  if(p.mu==='KG')calc={v:base,m:'kg'};
+ else if(emKilo){nota=base*k;rotulo=k===1?'kg':`${w[0]} de ${k<1?n(k*1000)+' g':n(k)+' kg'}`;calc=PESO.test(p.n)?{v:base,m:'kg'}:{v:nota,m:'un'}}
  else if(tam&&tam.m==='kg'&&tam.v>1&&k===tam.v){calc={v:PESO.test(p.n)?base:nota,m:PESO.test(p.n)?'kg':'un'}}// a compra foi lançada em kg
  else if(tam&&tam.v>1&&k===1&&fora(base,meio)&&!fora(base*tam.v,meio)){nota=base*tam.v;calc={v:PESO.test(p.n)?base:nota,m:PESO.test(p.n)?tam.m:'un'};rotulo=`${w[0]} de ${n(tam.v)} ${tam.m}`}
  else if(fora(base,meio))aviso='conferir a embalagem';

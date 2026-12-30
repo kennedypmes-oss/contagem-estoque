@@ -122,7 +122,7 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
   const tem=D.res.some(x=>x.p===p&&x.pad===pad&&x.fechado),xb=excluir(()=>agir({acao:'apagarcotacao',produto:p,padaria:pad},'Produto excluído da comparação.',()=>semProduto(p,pad)),tem?'Excluir mesmo? Apaga o pedido enviado':'Excluir mesmo?');xb.classList.add('del');
   nm.append(el('b',lim(p)));if(!$('pad').value&&pad)nm.append(el('div',nomePad(pad),'mu'));
   const pq=env.find(x=>x.p===p&&x.pad===pad&&x.q);if(pq)nm.append(el('div',`cotado: ${n(pq.q)} ${String(pq.un).toLowerCase()}`,'mu'));
-  const u=D.ultimos[p];nm.append(el('div',u?`último pago: ${rs(u[2])} / ${String(D.unidades[p]||'UN').toLowerCase()} (${lim(u[1])} ${dm(u[0])})`:'sem compra anterior','mu'));nm.append(xb);if(fe)nm.append(el('div','✓ PEDIDO FECHADO','selo'));tr.append(nm);
+  const u=D.ultimos[p];nm.append(el('div',u?`último pago: ${rs(u[2])} / ${String(u[3]||D.unidades[p]||'UN').toLowerCase()} (${lim(u[1])} ${dm(u[0])})`:'sem compra anterior','mu'));nm.append(xb);if(fe)nm.append(el('div','✓ PEDIDO FECHADO','selo'));tr.append(nm);
   // quantidade de cada fornecedor escolhido
   const q=el('td',null,'q');
   doProd.filter(x=>marcado(x)||x.fechado&&x.pedir).forEach(x=>{const c=el('div',null,'ped1');c.append(el('small',curtoF(x.f)));
@@ -175,7 +175,7 @@ function conferir(C,compras,hoje){
  ped.forEach(itens=>{const {f,pad}=itens[0],desde=antes(itens.map(x=>x.data).sort()[0]),loja=pad==='S'?'Soberana':pad==='C'?'Cristovão':'as duas',cab=`${f} (${loja}, pedido de ${dm(itens[0].data)})`;
   const nf=compras.filter(r=>r[6]!=='L'&&r[0]>=desde&&mesmo(r[1],f)&&(!pad||r[5]===pad));
   if(!nf.length){const dias=Math.floor((Date.parse(hoje)-Date.parse(itens[0].data))/864e5);if(dias>=3)out.push(`${cab}: ainda sem nota depois de ${dias} dias.`);return}
-  itens.forEach(x=>{const l=nf.filter(r=>r[2]===x.p),fat=l.reduce((s,r)=>s+r[3],0),un=String(C.unidades[x.p]||'UN').toLowerCase();
+  itens.forEach(x=>{const l=nf.filter(r=>r[2]===x.p);if(l.some(r=>r[6]==='K')&&String(C.unidades[x.p]||'UN').toUpperCase()!=='KG')x.conv=false;const fat=l.reduce((s,r)=>s+r[3],0),un=l.some(r=>r[6]==='K')?'kg':String(C.unidades[x.p]||'UN').toLowerCase();
    if(!fat){out.push(`${cab}: ${x.p} não veio na nota (pedido ${x.conv?num(x.q)+' '+un:num(x.vol)+' volume(s)'}).`);return}
    if(!x.conv){out.push(`${cab}: ${x.p} conferir na mão, pedido ${num(x.vol)} volume(s) e faturado ${num(fat)} ${un}.`);return}
    if(fat<x.q*.98)out.push(`${cab}: ${x.p} faltou ${num(x.q-fat)} ${un} (pedido ${num(x.q)}, faturado ${num(fat)}).`);
