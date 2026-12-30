@@ -64,7 +64,7 @@ function opcoes(p){const box=$('opcoes');box.textContent='';opcoesDe(p).forEach(
 function abrir(p){if(vencido())return render();atual=p;$('busca').hidden=true;$('form').hidden=false;$('nome').textContent=lim(p.n);
  $('info').textContent='Ponha quantos tem de cada. Pode misturar.';opcoes(p);locais();prev();render();scrollTo(0,0)}
 function fechar(){atual=null;$('form').hidden=true;$('busca').hidden=false;$('q').value='';render()}
-function travar(){document.body.style.pointerEvents='none';setTimeout(()=>document.body.style.pointerEvents='',600)}
+function travar(){document.body.style.pointerEvents='none';setTimeout(()=>document.body.style.pointerEvents='',200)}
 function render(){if(!info)return;lista();
  const j=$('jaContado');j.textContent='';if(atual&&de(atual.n).length){j.append(el('p',`Já contado: ${total(atual.n)}. O novo lançamento soma.`));de(atual.n).forEach(x=>j.append(linha(x)))}
  const feitos=new Set(itens.map(x=>x.produto));$('tit').textContent=`Contados: ${feitos.size} de ${P.length}`;

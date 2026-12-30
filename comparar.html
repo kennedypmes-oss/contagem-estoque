@@ -73,7 +73,12 @@ function escolher(x,sim){x.pedir=sim?QT[x.id]||1:0;if(!sim)x.ok='';redesenha();g
 function confirmarItem(x,sim){x.ok=sim?'s':'';redesenha();gravar({acao:'okitem',id:x.id,ok:sim?1:0},sim?'No pedido.':'Voltou para a tabela.')}
 // excluir em dois toques
 const excluir=(f,pergunta='Excluir mesmo?',rotulo='Excluir')=>{let t;const b=botao(rotulo,()=>{if(!t){b.textContent=pergunta;t=setTimeout(()=>{t=0;b.textContent=rotulo},5000);return}clearTimeout(t);t=0;b.disabled=true;f()},'mini');return b};
-async function agir(corpo,msg){await fila;$('st').textContent='Salvando…';try{await api(corpo);await carregar();$('st').textContent=msg}catch(e){$('st').textContent='Não deu certo: '+e.message}}
+// com "muda", a tela muda na hora e grava em segundo plano; sem ele (lançar resposta) espera o número que a planilha cria
+async function agir(corpo,msg,muda){if(muda){muda();redesenha();return gravar(corpo,msg)}await fila;$('st').textContent='Salvando…';try{await api(corpo);await carregar();$('st').textContent=msg}catch(e){$('st').textContent='Não deu certo: '+e.message}}
+addEventListener('beforeunload',e=>{if(pend){e.preventDefault();e.returnValue=''}});
+const semPedido=id=>{D.pedidos=D.pedidos.filter(r=>r[0]!==id);D.todos=(D.todos||[]).filter(r=>r[0]!==id);const x=D.res.find(y=>y.id===id);if(x){x.pedir=0;x.fechado='';x.ok=''}};
+function fecha(ids){const hoje=new Date().toLocaleDateString('sv-SE');D.res.filter(x=>ids.includes(x.id)&&x.pedir&&!x.fechado).forEach(x=>{x.fechado=hoje;const v=venda(x),l=[x.id,hoje,x.f,x.pad,x.p,x.marca,x.emb,x.pedir,v,Math.round(v*x.pedir*100)/100];D.pedidos.push(l);if(D.todos&&D.todos!==D.pedidos)D.todos.push(l)})}
+function semProduto(p,pad){D.env=D.env.filter(x=>!(x.p===p&&x.pad===pad));D.res=D.res.filter(x=>!(x.p===p&&x.pad===pad));const f=r=>!(r[4]===p&&r[3]===pad);D.pedidos=D.pedidos.filter(f);D.todos=(D.todos||[]).filter(f)}
 // preço por kg, litro ou unidade, para comparar embalagens diferentes
 function base(x){const un=x.de==='fardo'?(x.fardo?x.preco/x.fardo:null):x.preco;if(un==null)return null;
  if(x.med==='un')return{v:un/(x.tam||1),m:'un'};if(!x.tam||!x.med)return{v:un,m:'un'};
@@ -89,12 +94,12 @@ function opcao(x,best){const b=base(x),d=el('div',null,'op'+(best?' best':'')+(m
  if(b){const l=el('div',`${rs(b.v)} / ${b.m} `);if(best)l.append(el('span','mais barato','tag'));d.append(l)}
  const ob=(x.obs||'').replace(/^\s*whatsapp\s*[\d\/]*/i,'').trim();if(ob)d.append(el('div',ob,'mu'));const fa=falta(x);if(fa)d.append(el('div','falta: '+fa,'av'));
  const ac=el('div',null,'acoes');if(marcado(x))ac.append(botao('OK',()=>confirmarItem(x,true),'mini ok'));
- ac.append(excluir(()=>agir({acao:'apagarresposta',id:x.id},'Resposta excluída.')));d.append(ac);return d}
+ ac.append(excluir(()=>agir({acao:'apagarresposta',id:x.id},'Resposta excluída.',()=>{D.res=D.res.filter(y=>y.id!==x.id)})));d.append(ac);return d}
 function lancar(td,p,f,pad){const bt=botao('+ lançar',()=>{bt.hidden=true;const fm=el('form'),ip=(ph,tipo)=>{const i=el('input');i.placeholder=ph;i.setAttribute('aria-label',ph);if(tipo){i.type=tipo;i.step='any';i.min=0}fm.append(i);return i},
   se=ops=>{const s=el('select');ops.forEach(([v,r])=>{const o=el('option',r);o.value=v;s.append(o)});fm.append(s);return s};
   const marca=ip('Marca'),emb=ip('Embalagem (balde, lata…)'),tam=ip('Peso ou tamanho de cada','number'),med=se([['kg','kg'],['g','g'],['L','litro'],['ml','ml'],['un','unidade']]),fardo=ip('Quantos na caixa (1 = avulso)','number'),preco=ip('Preço','number'),de=se([['un','preço de cada unidade'],['fardo','preço da caixa/fardo']]);
   preco.required=true;const ok=el('button','Salvar','p'),nao=botao('Cancelar',()=>{fm.remove();bt.hidden=false});fm.append(ok,nao);td.append(fm);marca.focus();
-  fm.onsubmit=e=>{e.preventDefault();ok.disabled=true;agir({acao:'resposta',fornecedor:f,padaria:pad,itens:[{produto:p,marca:marca.value,embalagem:emb.value,tamanho:tam.value,medida:med.value,no_fardo:fardo.value,preco:preco.value,preco_de:de.value,obs:'WhatsApp '+[isoDia(new Date()),semana()[1]].sort()[0].split('-').slice(1).reverse().join('/')}]},'Resposta lançada.')}},'mini');td.append(bt)}
+  fm.onsubmit=e=>{e.preventDefault();ok.disabled=true;ok.textContent='Salvando…';agir({acao:'resposta',fornecedor:f,padaria:pad,itens:[{produto:p,marca:marca.value,embalagem:emb.value,tamanho:tam.value,medida:med.value,no_fardo:fardo.value,preco:preco.value,preco_de:de.value,obs:'WhatsApp '+[isoDia(new Date()),semana()[1]].sort()[0].split('-').slice(1).reverse().join('/')}]},'Resposta lançada.')}},'mini');td.append(bt)}
 const nomePad=pad=>pad==='C'?'Cristovao':pad==='S'?'Soberana':'As duas';
 const curtoF=f=>lim(f).replace(/ (Distribuidor|Dist)$/,'');
 const unid=x=>porFardo(x)?'cx/fardo':'un';
@@ -114,7 +119,7 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
   c.append(el('div',rf.length?cond||'respondeu':'aguardando resposta','mu'))});
  const tb=t.createTBody();vis.forEach(([p,pad])=>{
   const tr=tb.insertRow(),fe=fechado([p,pad]),nm=el('td',null,'pr'+(fe?' fechado':'')),doProd=res.filter(x=>x.p===p&&x.pad===pad);
-  const tem=D.res.some(x=>x.p===p&&x.pad===pad&&x.fechado),xb=excluir(()=>agir({acao:'apagarcotacao',produto:p,padaria:pad},'Produto excluído da comparação.'),tem?'Excluir mesmo? Apaga o pedido enviado':'Excluir mesmo?');xb.classList.add('del');
+  const tem=D.res.some(x=>x.p===p&&x.pad===pad&&x.fechado),xb=excluir(()=>agir({acao:'apagarcotacao',produto:p,padaria:pad},'Produto excluído da comparação.',()=>semProduto(p,pad)),tem?'Excluir mesmo? Apaga o pedido enviado':'Excluir mesmo?');xb.classList.add('del');
   nm.append(el('b',lim(p)));if(!$('pad').value&&pad)nm.append(el('div',nomePad(pad),'mu'));
   const pq=env.find(x=>x.p===p&&x.pad===pad&&x.q);if(pq)nm.append(el('div',`cotado: ${n(pq.q)} ${String(pq.un).toLowerCase()}`,'mu'));
   const u=D.ultimos[p];nm.append(el('div',u?`último pago: ${rs(u[2])} / ${String(D.unidades[p]||'UN').toLowerCase()} (${lim(u[1])} ${dm(u[0])})`:'sem compra anterior','mu'));nm.append(xb);if(fe)nm.append(el('div','✓ PEDIDO FECHADO','selo'));tr.append(nm);
@@ -149,12 +154,12 @@ function pedidos(){const box=$('pedidos');box.textContent='';
   const msg=`Olá${ct[1]?', '+ct[1]:''}! Segue o pedido da ${pad==='S'?'Soberana Padaria e Confeitaria':pad==='C'?'Padaria Bio Pão (Cristóvão Colombo)':'Padaria Bio Pão e Soberana'}:\n\n`+
    l.map(x=>`• ${lim(x.p.replace(/^(MP|EMB|USO|REF|DIV|MERC|CARNE|DOCE|BISC|BEB|SUCO|CERV), */,''))}${x.marca?' - '+x.marca:''} ${descEmb(x)}: ${n(x.pedir)} ${porFardo(x)?'caixa(s)/fardo(s)':'unidade(s)'} a ${rs(venda(x))}`).join('\n')+`\n\nTotal: ${rs(total)}\nPode confirmar, por favor? Obrigado!`;
   // só marca como enviado depois que a pessoa confirma que a mensagem saiu
-  const conf=botao('Marcar como pedido enviado',()=>{conf.disabled=true;agir({acao:'fechar',ids:l.map(x=>x.id)},'Pedido guardado na planilha.')},'conf');conf.hidden=!ZAP.has(msg);
+  const conf=botao('Marcar como pedido enviado',()=>{conf.disabled=true;const ids=l.map(x=>x.id);agir({acao:'fechar',ids},'Pedido guardado na planilha.',()=>fecha(ids))},'conf');conf.hidden=!ZAP.has(msg);
   c.append(botao('Enviar pedido no WhatsApp',()=>{window.open(linkZap(ct[2],msg),'_blank','noopener');ZAP.add(msg);conf.hidden=false},'zap'),conf);return c}));
  const ja={};enviados().forEach(x=>(ja[x.data+'|'+x.f+'|'+x.pad]=ja[x.data+'|'+x.f+'|'+x.pad]||[]).push(x));
  conferencia(box);
  secao('Pedidos já enviados',Object.keys(ja).sort().reverse().map(k=>{const l=ja[k],{data,f,pad}=l[0],c=el('section',null,'pc ja');card(c,lim(f),pad,'enviado '+dm(data));
-  l.forEach(x=>{const r=D.res.find(y=>y.id===x.id);item(c,x.p,[x.marca,r?descEmb(r):x.emb].filter(Boolean).join(' · '),`${n(x.q)} ${r?unid(r):''} × ${rs(x.preco)} = ${rs(x.total)}`,excluir(()=>agir({acao:'apagarpedido',id:x.id},'Item excluído do pedido enviado.')))});
+  l.forEach(x=>{const r=D.res.find(y=>y.id===x.id);item(c,x.p,[x.marca,r?descEmb(r):x.emb].filter(Boolean).join(' · '),`${n(x.q)} ${r?unid(r):''} × ${rs(x.preco)} = ${rs(x.total)}`,excluir(()=>agir({acao:'apagarpedido',id:x.id},'Item excluído do pedido enviado.',()=>semPedido(x.id))))});
   c.append(el('div','Total: '+rs(l.reduce((a,x)=>a+x.total,0)),'tot'));return c}))}
 // confere pedido x nota faturada (usada pela rotina das notas; não muda a tela)
 function conferir(C,compras,hoje){

@@ -39,21 +39,27 @@ async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify
 const botao=(t,f,c)=>{const b=el('button',t,c);b.type='button';b.onclick=f;return b};
 // ação que apaga ou encerra pede um segundo toque
 function duplo(t,pergunta,f){let h;const b=botao(t,async()=>{if(!h){b.textContent=pergunta;h=setTimeout(()=>{h=0;b.textContent=t},5000);return}clearTimeout(h);h=0;b.disabled=true;await f();b.disabled=false;b.textContent=t},'mini');return b}
-async function agir(corpo,msg){$('st').textContent='Salvando…';try{await api(corpo);await carregar();$('st').textContent=msg}catch(e){$('st').textContent='Não deu certo: '+e.message}}
-async function carregar(){D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);desenha()}
+// a mudança aparece na hora; a gravação segue em fila e, se falhar, a tela volta ao que está na planilha
+let fila=Promise.resolve(),pend=0;
+addEventListener('beforeunload',e=>{if(pend){e.preventDefault();e.returnValue=''}});
+function agir(corpo,msg,muda){muda();desenha();pend++;$('st').textContent='Salvando…';
+ fila=fila.then(()=>api(corpo)).then(()=>{if(!--pend)$('st').textContent=msg},async e=>{pend--;$('st').textContent='Não deu certo: '+e.message+' A tela voltou ao que está gravado.';try{D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);desenha()}catch(x){}})}
+function tiraEnvio(id){D.envios=D.envios.filter(e=>e.id!==id);D.totais=D.totais.filter(t=>t[0]!==id);D.lancamentos=D.lancamentos.filter(l=>l[0]!==id)}
+function tiraItem(id,p){D.totais=D.totais.filter(t=>!(t[0]===id&&t[1]===p));D.lancamentos=D.lancamentos.filter(l=>!(l[0]===id&&l[1]===p));if(!D.totais.some(t=>t[0]===id))tiraEnvio(id)}
+async function carregar(){await fila;D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);desenha()}
 const daLoja=x=>!loja||x.padaria===loja;
 const totaisDe=id=>D.totais.filter(t=>t[0]===id);
 const detalhe=(id,p)=>D.lancamentos.filter(l=>l[0]===id&&l[1]===p).map(([,,local,f,por,pc,kg])=>`${local||'?'}: ${[f?por?`${n(f)} x ${n(por)}`:`${n(f)} fardo(s)/caixa(s)`:'',pc?`${n(pc)} pacote(s)/un`:'',kg?`${n(kg)} kg`:''].filter(Boolean).join(' + ')||'zero'}`);
 function quantidade(e,[id,p,total,un,pend]){const td=el('td',null,'q'),txt=el('span',[total||!pend?n(total)+' '+uni(un):'',pend].filter(Boolean).join(' + '));td.append(txt);
  const bt=botao('Corrigir',()=>{const f=el('form'),i=el('input'),ok=el('button','Salvar','p mini'),nao=botao('Cancelar',desenha,'mini');i.type='number';i.step='any';i.min=0;i.required=true;i.value=total;i.setAttribute('aria-label',`Total de ${p} em ${uni(un)}`);
-  f.append(i,' ',ok,' ',nao);f.onsubmit=ev=>{ev.preventDefault();agir({acao:'corrigir',id,produto:p,total:i.value},'Contagem corrigida.')};td.textContent='';td.append(f);i.focus()},'mini');td.append(' ',bt,' ',duplo('Excluir item','Excluir mesmo?',()=>agir({acao:'apagaritem',id,produto:p},'Item excluído.')));return td}
+  f.append(i,' ',ok,' ',nao);f.onsubmit=ev=>{ev.preventDefault();const v=i.value;agir({acao:'corrigir',id,produto:p,total:v},'Contagem corrigida.',()=>{const t=D.totais.find(t=>t[0]===id&&t[1]===p);if(t){t[2]=+v;t[4]=''}})};td.textContent='';td.append(f);i.focus()},'mini');td.append(' ',bt,' ',duplo('Excluir item','Excluir mesmo?',()=>agir({acao:'apagaritem',id,produto:p},'Item excluído.',()=>tiraItem(id,p))));return td}
 function tabela(cab,linhas){const t=el('table'),h=t.createTHead().insertRow();cab.forEach(c=>h.append(el('th',c)));const b=t.createTBody();linhas.forEach(l=>{const tr=b.insertRow();l.forEach(c=>tr.append(c instanceof Node?c:el('td',c)))});return t}
 function porEnvio(box,w){const L=D.envios.filter(daLoja).filter(e=>!w||norm(e.quem).includes(w)||totaisDe(e.id).some(t=>norm(t[1]).includes(w)));
  if(!L.length)return box.append(el('p','Nenhuma contagem enviada por aqui nos últimos 60 dias.','mu'));
  L.forEach(e=>{const t=totaisDe(e.id),d=el('details',null,'card'),s=el('summary');d.open=abertos.has(e.id);d.ontoggle=()=>d.open?abertos.add(e.id):abertos.delete(e.id);
   s.append(el('b',e.quem||'sem nome'),`${quando(e.em)} · ${PAD[e.padaria]||'padaria não informada'} · ${t.length} produto(s)`);s.append(el('div','Contou: '+gr(e.grupos)+(e.obs?' · Observação: '+e.obs:''),'mu'));d.append(s);
   d.append(tabela(['Produto','Quantidade','Onde e como contou'],t.filter(x=>!w||norm(e.quem).includes(w)||norm(x[1]).includes(w)).sort((a,b)=>a[1].localeCompare(b[1])).map(x=>[lim(x[1]),quantidade(e,x),detalhe(e.id,x[1]).join(' · ')])));
-  const r=el('div',null,'fil');r.append(duplo('Excluir esta contagem','Excluir mesmo? Não dá para desfazer',()=>agir({acao:'apagarenvio',id:e.id},'Contagem excluída.')));d.append(r);box.append(d)})}
+  const r=el('div',null,'fil');r.append(duplo('Excluir esta contagem','Excluir mesmo? Não dá para desfazer',()=>agir({acao:'apagarenvio',id:e.id},'Contagem excluída.',()=>tiraEnvio(e.id))));d.append(r);box.append(d)})}
 // último envio de cada produto em cada padaria
 function porProduto(box,w){const ult=new Map;[...D.envios].reverse().filter(daLoja).forEach(e=>totaisDe(e.id).forEach(t=>ult.set(t[1]+'|'+e.padaria,[e,t])));
  const L=[...ult.values()].filter(([e,t])=>!w||norm(t[1]).includes(w)||norm(e.quem).includes(w)).sort((a,b)=>a[1][1].localeCompare(b[1][1]));
@@ -66,7 +72,7 @@ function desenha(){const l=$('lojas');l.textContent='';[['','As duas padarias'],
  const lk=$('links');lk.textContent='';const abertosAgora=D.links.filter(daLoja).filter(x=>x.contarAte>Date.now());if(!abertosAgora.length)lk.append(el('div','Nenhum link aberto para contar agora.','mu'));
  abertosAgora.sort((a,b)=>b.criado-a.criado).forEach(x=>{const c=el('div',null,'card fil'),url=new URL('index.html#t='+x.t,location.href).href;
   const cp=botao('Copiar link',()=>navigator.clipboard.writeText(url).then(()=>cp.textContent='Copiado',()=>prompt('Copie o link',url)),'mini');
-  c.append(el('span',`${PAD[x.padaria]||'—'} · ${gr(x.grupos)} · até ${quando(x.contarAte)}`),cp,duplo('Encerrar','Encerrar mesmo?',()=>agir({acao:'encerrar',t:x.t},'Link encerrado.')));lk.append(c)});
+  c.append(el('span',`${PAD[x.padaria]||'—'} · ${gr(x.grupos)} · até ${quando(x.contarAte)}`),cp,duplo('Encerrar','Encerrar mesmo?',()=>agir({acao:'encerrar',t:x.t},'Link encerrado.',()=>{D.links=D.links.filter(l=>l.t!==x.t)})));lk.append(c)});
  const box=$('lista');box.textContent='';$('vEnvios').className=vista==='envios'?'on':'';$('vProdutos').className=vista==='produtos'?'on':'';
  (vista==='envios'?porEnvio:porProduto)(box,norm($('busca').value.trim()))}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
