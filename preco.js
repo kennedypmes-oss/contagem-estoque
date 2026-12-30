@@ -47,6 +47,6 @@ function calcOferta(nome,mu,emb_,tam,med,fardo,preco,de,obs){const q=+fardo||0,u
  if(peso){m=tc?tc.m:'kg';v=un!=null&&tc?un/tc.v:null;if(un!=null&&!tc)falta='sem peso'}
  const tamanho=t?(t.v<1?n(t.v*1000)+(t.m==='L'?' ml':' g'):n(t.v)+' '+t.m):'',nomeEmb=String(emb_||'').trim(),com=tamanho&&!/\d/.test(nomeEmb)?' de '+tamanho:'';
  const total=de==='fardo'?+preco:q>1?preco*q:+preco;
- const pacote=porKg&&!t?'preço do kg':q>1||de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}: ${rs(total)}`:`${nomeEmb||(peso?'pacote':'unidade')}${com}: ${rs(+preco)}`;
+ const pacote=porKg&&!t?'preço do kg':q>1||de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}: ${rs(total)}`:`${nomeEmb||(peso?(t&&t.m==='kg'&&t.v>=10?'saco':'pacote'):'unidade')}${com}: ${rs(+preco)}`;
  return{v,m,falta,tam:t,pacote}}
 
