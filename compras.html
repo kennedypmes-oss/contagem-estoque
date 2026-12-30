@@ -63,6 +63,10 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 .barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
 .emb{display:block;font-size:13px;font-weight:600}.conta{display:block;font-size:12px;font-style:italic;color:var(--mu)}.rol td.co span.ja .emb,.rol td.co span.ja .conta{flex-basis:100%}
 .rol td form.aj input,.rol td form.aj input[type=number],.rol td form.aj select{width:100%;max-width:170px;font-size:13px;padding:3px 4px}
+.cats button.vin{border:2px dashed var(--mu);margin-left:12px}
+.rol td button.inat{display:block;margin:6px auto 0 0;font-size:13px;padding:3px 10px;border:1.5px solid #b3261e;color:#b3261e;background:#fff;border-radius:8px}
+.tin{border-collapse:collapse;width:100%;max-width:640px;margin-top:10px}.tin td{border:1px solid #ddd;padding:10px}.tin td+td{width:120px;text-align:center}
+button.reat{background:#2e7d32;color:#fff;border-color:#2e7d32}
 </style></head><body><main>
 <nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html">Gerenciar contagens</a><a href="compras.html" aria-current="page">Preços e cotações</a><a href="comparar.html">Acompanhar pedidos</a><a href="ofertas.html">Encartes e ofertas</a></nav><h1>Preços e cotações</h1><div class="mu" id="sub"></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
@@ -77,7 +81,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 <footer id="rodape" hidden><button class="p" id="gerar">Montar cotações</button></footer>
 <script src="config.js"></script><script src="preco.js?v=8"></script>
 <script>
-let D=[],TODOS=[],SUP={};
+let D=[],TODOS=[],SUP={},INAT=[],VER_INAT=false;
 // nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
 const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e').replace(/[^A-Za-z0-9 .,:;|()%+\/-]/g,'');
 const isoD=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -193,7 +197,7 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  [['','loja: pelas notas'],['CS','vende nas duas'],['C','só na Cristóvão'],['S','só na Soberana']].forEach(([v,r])=>{const o=el('option',r);o.value=v;vd.append(o)});vd.value=p.loja||'';
  vd.onchange=()=>{const v=vd.value,antes=p.loja,txt=vd.options[vd.selectedIndex].text;p.loja=v;$('st').textContent=`${p.n}: ${txt}.`;if($('pad').value&&!naLoja(p,$('pad').value))tr.remove();
   salvar({acao:'loja',senha:SENHA,produto:p.n,lojas:v}).catch(e=>{p.loja=antes;redesenhar();$('st').textContent=`Não salvou a loja de ${p.n}: ${e.message}`})};
- nm.append(el('div'),vd);const aj=el('button','corrigir','mini');aj.type='button';aj.setAttribute('aria-label','Corrigir nome e embalagem de '+p.n);aj.onclick=()=>corrigir(p,nm,aj,tr);nm.append(aj);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
+ nm.append(el('div'),vd);const aj=el('button','corrigir','mini');aj.type='button';aj.setAttribute('aria-label','Corrigir nome e embalagem de '+p.n);aj.onclick=()=>corrigir(p,nm,aj,tr);nm.append(aj);const off=el('button','Inativar','inat');off.type='button';off.setAttribute('aria-label','Inativar '+p.n);off.onclick=()=>inativar(p,true);nm.append(off);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);
  // a linha só é refeita quando o foco já saiu dela, para não perder o toque seguinte
  mi.onchange=()=>{const v=mi.value===''?null:Math.max(0,+mi.value||0),antes=p.min[pd];p.min[pd]=v;$('st').textContent='Salvando o mínimo…';
   setTimeout(()=>{if(tr.isConnected&&!tr.contains(document.activeElement))tr.replaceWith(linha(p))});
@@ -217,7 +221,8 @@ const CATS=[['Matéria-prima',['MP','CARNE']],['Embalagem',['EMB']],['Bebidas',[
 const cat=p=>{if(p.dp==='K')return 'Cafeteria';if(p.dp==='F')return 'Frios e fatiados';if(/^BEB, .*(Vinho|Espumante)/i.test(p.n))return 'Vinhos';const t=p.n.split(',')[0].trim().toUpperCase(),c=CATS.find(x=>x[1].includes(t));return c?c[0]:'Outros'};
 let marc=new Set;try{marc=new Set((JSON.parse(localStorage.getItem('aval-cat'))||[]).map(c=>c==='Frios e laticínios'?'Frios e fatiados':c))}catch(e){}
 function cats(){const box=$('cats');box.textContent='';[...CATS.map(x=>x[0]),'Outros'].forEach(c=>{const b=el('button',c,marc.has(c)?'on':'');b.type='button';b.setAttribute('aria-pressed',marc.has(c));
- b.onclick=()=>{marc.has(c)?marc.delete(c):marc.add(c);try{localStorage.setItem('aval-cat',JSON.stringify([...marc]))}catch(e){}cats();forns();desenha()};box.append(b)})}
+ b.onclick=()=>{marc.has(c)?marc.delete(c):marc.add(c);try{localStorage.setItem('aval-cat',JSON.stringify([...marc]))}catch(e){}VER_INAT=false;cats();forns();desenha()};box.append(b)});
+ const i=el('button',`Inativos (${INAT.length})`,'vin'+(VER_INAT?' on':''));i.type='button';i.setAttribute('aria-pressed',VER_INAT);i.onclick=()=>{VER_INAT=!VER_INAT;cats();desenha()};box.append(i)}
 // fornecedores que vendem ou venderam produtos do mesmo departamento
 const doGrupo=p=>TODOS.filter(f=>(SUP[cat(p)]||new Set).has(f));
 const opc=(f,r)=>{const o=el('option',r||lim(f));o.value=f;return o};
@@ -228,7 +233,15 @@ function abaixo(p){const pd=$('pad').value;return (pd?[pd]:['C','S']).some(l=>{c
 // marcado na tela manda; senao vale onde ja teve nota; sem nota nenhuma, aparece nas duas
 function naLoja(p,pd){if(p.loja)return p.loja.includes(pd);const s=[...p.c.map(x=>x[5]),...p.e.map(x=>x[4])].filter(x=>x==='C'||x==='S');return !s.length||s.includes(pd)}
 function filtrar(){const f=$('forn').value,b=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean),s=$('soc').checked;const ab=$('abx').checked,L=D.filter(p=>(!$('pad').value||naLoja(p,$('pad').value))&&(marc.size||f||b.length||cat(p)!=='Cafeteria')&&(!ab||abaixo(p))&&(!marc.size||marc.has(cat(p)))&&(!f||p.s.some(x=>x[0]===f&&x[1])||p.f.includes(f))&&b.every(t=>lim(p.n).toLowerCase().includes(t))&&(!s||p.k.some(x=>!$('pad').value||x[5]===$('pad').value))).sort((a,b)=>ordA(a.n,b.n));return L}
-function desenha(){const L=filtrar();
+// inativo some de todas as telas e da contagem; volta pela lista "Inativos"
+function inativar(p,sim){const hoje=isoD(new Date()),mover=s=>{p.off=s?p.off||hoje:'';const[de,para]=s?[D,INAT]:[INAT,D],i=de.indexOf(p);if(i>=0){de.splice(i,1);para.push(p)}D.sort((a,b)=>a.n.localeCompare(b.n));cats();redesenhar()};
+ mover(sim);$('st').textContent=sim?`${p.n}: inativado. Para voltar, toque em Inativos.`:`${p.n}: reativado.`;
+ salvar({acao:'inativar',senha:SENHA,produto:p.n,inativo:sim}).catch(e=>{mover(!sim);$('st').textContent=`Não salvou ${p.n}: ${e.message}`})}
+function listaInativos(box){const b=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean),L=INAT.filter(p=>b.every(t=>lim(p.n).toLowerCase().includes(t))).sort((a,b)=>ordA(a.n,b.n));
+ box.append(el('h3','Produtos inativos'),el('div','Não aparecem na contagem nem nas outras telas. Valem para as duas padarias.','mu'));
+ if(!L.length){box.append(el('p',INAT.length?'Nenhum inativo com essa busca.':'Nenhum produto inativo.'));return}
+ const t=el('table',null,'tin');L.forEach(p=>{const tr=t.insertRow(),a=tr.insertCell(),v=el('button','Reativar','reat');a.append(el('div',lim(p.n)),el('div',`inativado em ${dm(p.off)}`,'mu'));v.type='button';v.onclick=()=>inativar(p,false);tr.insertCell().append(v)});box.append(t)}
+function desenha(){if(VER_INAT){VIS=[];const box=$('lista');box.textContent='';listaInativos(box);return}const L=filtrar();
  VIS=L;const box=$('lista');box.textContent='';const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead(),h1=h.insertRow(),h2=h.insertRow();
  const th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e)};
  const hb=el('input');hb.type='search';hb.placeholder='Buscar';hb.setAttribute('aria-label','Buscar na coluna Produto');hb.value=$('busca').value;th(h1,'','nm',0,2);h1.lastChild.append(hb);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${dm(a)}–${dm(b)}`,'g'+wa,2);['Estoque','Compra'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
@@ -324,11 +337,12 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
  // todo produto do cadastro aparece, mesmo sem compra ou contagem
  cad.forEach((x,n)=>prod(n));
- D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.dp=c[8]||'';p.min={C:c[2]||null,S:c[3]||null}}
+ D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.dp=c[8]||'';p.off=c[9]||'';p.min={C:c[2]||null,S:c[3]||null}}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));(p.lista||[]).forEach(f=>s.has(f)||s.set(f,0));
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});
   p.s=[...s].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));return p}).sort((a,b)=>a.n.localeCompare(b.n));
+ INAT=D.filter(p=>p.off);D=D.filter(p=>!p.off);
  SUP={};D.forEach(p=>p.s.forEach(([f,v])=>{if(v)(SUP[cat(p)]||(SUP[cat(p)]=new Set)).add(f)}));
  CONT=Object.fromEntries((r.contatos||[]).map(([f,v,z])=>[f,{v,z}]));
  PERF=Object.fromEntries((r.perfis||[]).map(x=>[x[0],x.slice(1)]));

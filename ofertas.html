@@ -85,8 +85,9 @@ async function carregar(){apaga();const [r,b]=await Promise.all([api({acao:'comp
  ORIG=Object.fromEntries((b.nomes||[]).map(([de,para])=>[para,de]));lerEmb(b.embalagens,(b.embNovas||[]).map(([x,...y])=>[origem(x),...y]));
  PROD=new Map(b.produtos.map(c=>[c[0],{n:c[0],mu:c[1]||'UN',fd:c[5]||0,wk:c[6]||0,eb:c[7]||'',c:[]}]));
  b.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=PROD.get(nome);if(p&&s!=='L'&&s!=='E')p.c.push([d,f,q,p.mu,pr||null,pad,s])});
+ const FORA=new Set(b.produtos.filter(c=>c[9]).map(c=>c[0]));
  // a mesma oferta lançada duas vezes aparece uma vez (vale a mais nova); excluir apaga as duas
- OF=[];r.respostas.slice().reverse().forEach(x=>{const o=oferta(x,hoje);if(!o)return;const k=[o.p,o.f,o.marca,o.emb].join('|'),ja=vistos.get(k);if(ja)ja.ids.push(...o.ids);else{vistos.set(k,o);OF.push(o)}});desenha()}
+ OF=[];r.respostas.slice().reverse().forEach(x=>{const o=oferta(x,hoje);if(!o||FORA.has(o.p))return;const k=[o.p,o.f,o.marca,o.emb].join('|'),ja=vistos.get(k);if(ja)ja.ids.push(...o.ids);else{vistos.set(k,o);OF.push(o)}});desenha()}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';
  try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}catch(e){$('st').textContent=e.message}}
 $('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};$('busca').oninput=desenha;
