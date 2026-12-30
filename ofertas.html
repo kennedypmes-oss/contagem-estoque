@@ -15,6 +15,7 @@ td.pg{background:color-mix(in srgb,var(--tx) 5%,transparent);white-space:nowrap}
 .selo{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12.5px;font-weight:700;border:1px solid;white-space:nowrap}.selo.barato{color:var(--ok)}.selo.caro{color:var(--ac)}.x{font-size:13px;padding:3px 10px}
 #desfazer{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--tx);color:var(--bg);border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;white-space:nowrap}#desfazer[hidden]{display:none}#desfazer button{color:var(--tx)}main{padding-bottom:70px}
 .barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
+.emb{display:block;font-size:13px;font-weight:600}.conta{display:block;font-size:12px;font-style:italic;color:var(--mu)}
 </style></head><body><main>
 <nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html">Gerenciar contagens</a><a href="compras.html">Preços e cotações</a><a href="comparar.html">Acompanhar pedidos</a><a href="ofertas.html" aria-current="page">Encartes e ofertas</a></nav>
 <h1>Encartes e ofertas</h1>
@@ -22,7 +23,7 @@ td.pg{background:color-mix(in srgb,var(--tx) 5%,transparent);white-space:nowrap}
 <div id="tela" hidden><div class="fil"><input type="search" id="busca" placeholder="Buscar produto (ex.: maionese)" aria-label="Buscar produto"><button id="pp" class="on">Por produto</button><button id="pf">Por fornecedor</button><button id="atualizar">Atualizar</button></div>
 <div class="mu">O que os vendedores mandaram. Vencidas somem; sem validade, vale só a semana. Verde = mais barato por kg ou unidade.</div></div>
 <div id="st" class="mu" role="status"></div><div id="lista"></div><div id="desfazer" hidden><span>Oferta excluída.</span><button id="volta">Desfazer</button></div>
-</main><script src="config.js"></script><script src="preco.js?v=6"></script><script>
+</main><script src="config.js"></script><script src="preco.js?v=7"></script><script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e');
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7);
@@ -41,7 +42,7 @@ function oferta(r,hoje){const [id,data,f,,p,marca,emb_,tam,med,fardo,preco,de,pr
  if(ate?ate<hoje:dia<seg)return null;
  const q=+fardo||0,c=calcOferta(p,(PROD.get(p)||{}).mu||'UN',emb_,tam,med,fardo,preco,de,o);
  const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').replace(/^\s*\(|\)\s*$/g,'').split(/;|,(?!\d)/).map(s=>s.trim()).filter(s=>s&&!(ate&&/^(validade|v[aá]lid)/i.test(s)));
- return{ids:[id],tam:c.tam,p,f,marca,dia,ate,base:c.v,m:c.m,falta:c.falta,preco:+preco,pacote:c.pacote,emb:[emb_,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
+ return{ids:[id],tam:c.tam,p,f,marca,dia,ate,base:c.v,m:c.m,falta:c.falta,preco:+preco,rotulo:c.rotulo,emb:[emb_,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
 // último preço pago por kg/L/unidade na mesma medida da oferta; null quando não dá para comparar
 // só compara na mesma medida e, por unidade, no mesmo tamanho
 function refDe(x,o){const c=x&&x.calc;if(!c||c.m!==o.m)return null;if(o.m==='un'){const a=o.tam,t=tamNome(x.p.n);if(a&&t&&(a.m!==t.m||Math.abs(a.v/t.v-1)>.05))return null}return c.v}
@@ -58,7 +59,7 @@ function apaga(keep){const o=PEND;if(!o)return;PEND=null;clearTimeout(TIMER);$('
  .then(()=>{if(!keep)OF=OF.filter(x=>x!==o)},e=>{$('st').textContent='Não excluiu: '+e.message;o.fora=false;desenha()})}
 function excluir(o){apaga();o.fora=true;PEND=o;$('desfazer').hidden=false;TIMER=setTimeout(apaga,8000);desenha()}
 function celPago(x){const td=el('td',null,'pg');if(!x){td.append(el('span','sem compra','mu'));return td}const t=pagoTexto(x);
- td.append(el('b',t.grande));if(t.nota)td.append(el('div',lim(t.nota),x.calc?'':'mu'));td.append(el('div',lim(x.f)+' '+dm(x.d),'mu'));return td}
+ td.append(el('b',t.valor),el('div',lim(t.emb),'emb'));if(t.conta)td.append(el('div',t.conta,'conta'));if(t.aviso)td.append(el('div',t.aviso,'mu'));td.append(el('div',lim(x.f)+' '+dm(x.d),'mu'));return td}
 function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean);
  const l=OF.filter(o=>{const t=lim([o.p,o.marca,o.f].join(' ')).toLowerCase();return !o.fora&&q.every(k=>t.includes(k))}),g=new Map;
  l.forEach(o=>(g.get(o.p)||g.set(o.p,[]).get(o.p)).push(o));
@@ -75,7 +76,7 @@ function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca'
    its.forEach((o,i)=>{const tr=tb.insertRow();if(!i){tr.className='ini';const nm=el('td',lim(k),'pr');nm.rowSpan=its.length;tr.append(nm);
       ['C','S'].forEach(pd=>{const c=celPago(ps.find(x=>x.pd===pd));c.rowSpan=its.length;tr.append(c)})}
     const p=el('td',null,'v dv'+(best&&!i&&modo==='p'?' best':''));
-    if(o.base!=null)p.append(el('b',rs(o.base)+'/'+o.m),el('div',lim(o.pacote)));else p.append(el('b',rs(o.preco)),el('div',lim(o.pacote)+', '+o.falta,'mu'));
+    const t=partes(o.preco,o.rotulo,o.base,o.m,o.base==null?o.falta:'');p.append(el('b',t.valor),el('div',lim(t.emb),'emb'));if(t.conta)p.append(el('div',t.conta,'conta'));if(t.aviso)p.append(el('div',t.aviso,'mu'));
     const f=el('td');f.append(el('div',lim(o.f),'f'),el('div',[o.marca,o.emb,dm(o.dia)].filter(Boolean).join(' · '),'mu'),el('div',[o.ate?'vale até '+dm(o.ate):'vale na semana',o.cond].filter(Boolean).join(' · '),'mu'));
     if(o.min)f.append(el('div',o.min,'min'));if(o.obs)f.append(el('div',o.obs,'mu'));
     const c=el('td'),s=selo(o);if(s)c.append(s);const bt=el('td'),b=el('button','Excluir','x');b.onclick=()=>excluir(o);bt.append(b);tr.append(p,f,c,bt)})})});

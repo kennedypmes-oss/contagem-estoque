@@ -42,7 +42,10 @@ function ultimoPago(p,pd){const l=ultimo(p,pd);if(!l)return null;const emKilo=l[
  return{d:l[0],f:l[1],base,nota,rotulo,calc,aviso}}
 // desenho igual nas duas telas: cálculo grande, preço da nota embaixo
 // a embalagem aparece sempre; só se cala quando ela é a própria unidade da conta
-const pagoTexto=x=>x.calc?{grande:rs(x.calc.v)+'/'+x.calc.m,nota:x.rotulo===x.calc.m||(x.rotulo==='unidade'&&Math.abs(x.calc.v-x.nota)<.005)?'':`${x.rotulo}: ${rs(x.nota)}`}:{grande:rs(x.nota),nota:`${x.rotulo}, ${x.aviso}`};
+// em destaque o valor como veio (nota ou oferta) e a embalagem; a nossa conta (conta) vai menor, em itálico
+const mesma=(v,m,nota,rotulo)=>Math.abs(v-nota)<.005&&(rotulo===m||(m==='un'&&rotulo==='unidade'));
+const partes=(nota,rotulo,v,m,aviso)=>({valor:rs(nota),emb:rotulo,conta:v==null||aviso||mesma(v,m,nota,rotulo)?'':rs(v)+'/'+m,aviso:aviso||''});
+const pagoTexto=x=>partes(x.nota,x.rotulo,x.calc?x.calc.v:null,x.calc&&x.calc.m,x.calc?'':x.aviso);
 // o que o vendedor mandou: preço por kg/L (matéria-prima e afins) ou por unidade, e a embalagem como veio. Sem peso ou quantidade, não calcula.
 function calcOferta(nome,mu,emb_,tam,med,fardo,preco,de,obs){const q=+fardo||0,un=de==='fardo'?(q?preco/q:null):+preco;
  const t=+tam&&med&&med!=='un'?{v:med==='g'||med==='ml'?tam/1000:+tam,m:med==='ml'||med==='L'?'L':'kg'}:null,porKg=/pre[cç]o (por|do) (kg|quilo)/i.test(obs||'');
@@ -52,5 +55,7 @@ function calcOferta(nome,mu,emb_,tam,med,fardo,preco,de,obs){const q=+fardo||0,u
  const tamanho=t?(t.v<1?n(t.v*1000)+(t.m==='L'?' ml':' g'):n(t.v)+' '+t.m):'',nomeEmb=String(emb_||'').trim(),com=tamanho&&!/\d/.test(nomeEmb)?' de '+tamanho:'';
  const total=de==='fardo'?+preco:q>1?preco*q:+preco;
  const pacote=porKg&&!t?'preço do kg':q>1||de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}: ${rs(total)}`:`${nomeEmb||(peso?(t&&t.m==='kg'&&t.v>=10?'saco':'pacote'):'unidade')}${com}: ${rs(+preco)}`;
- return{v,m,falta,tam:t,pacote}}
+ const solta=/caixa|fardo/i.test(nomeEmb)?'':nomeEmb;
+ const rotulo=porKg&&!t?'kg':de==='fardo'?`${nomeEmb||'caixa'}${q>1?' com '+n(q):''}${com}`:`${solta||(peso?(t&&t.m==='kg'&&t.v>=10?'saco':'pacote'):'unidade')}${com}${q>1?`, ${solta?'caixa':nomeEmb||'caixa'} com ${n(q)}`:''}`;
+ return{v,m,falta,tam:t,pacote,rotulo}}
 

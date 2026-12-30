@@ -61,6 +61,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 .jeito{margin:4px 0 8px;font-size:.92em;opacity:.85}
 .ctt{margin:0 0 8px}.ctt summary{cursor:pointer;font-weight:700}#contatos>div{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;padding:6px 0;border-bottom:1px solid #ddd}
 .barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
+.emb{display:block;font-size:13px;font-weight:600}.conta{display:block;font-size:12px;font-style:italic;color:var(--mu)}.rol td.co span.ja .emb,.rol td.co span.ja .conta{flex-basis:100%}
 </style></head><body><main>
 <nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html">Gerenciar contagens</a><a href="compras.html" aria-current="page">Preços e cotações</a><a href="comparar.html">Acompanhar pedidos</a><a href="ofertas.html">Encartes e ofertas</a></nav><h1>Preços e cotações</h1><div class="mu" id="sub"></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
@@ -73,7 +74,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 <div class="mu leg">Cor do fornecedor, por quantas vezes compramos o produto com ele:<span style="background:#2d5f9e;color:#fff">mais</span><span style="background:#86ade0;color:#000">médio</span><span style="background:#cfe0f5;color:#000">pouco</span><span>nunca (vende o mesmo tipo)</span></div><div id="lista"></div><div id="saida"></div></div></main>
 <div id="folha"></div>
 <footer id="rodape" hidden><button class="p" id="gerar">Montar cotações</button></footer>
-<script src="config.js"></script><script src="preco.js?v=6"></script>
+<script src="config.js"></script><script src="preco.js?v=7"></script>
 <script>
 let D=[],TODOS=[],SUP={};
 // nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
@@ -118,7 +119,7 @@ const nomeF=f=>lim(f).toLowerCase().replace(/ (distribuidor|dist|embalagens)\b.*
 function doZap(r,mu){const [id,data,f,pad,nome,marca,emb,tam,med,fardo,preco,de,,,obs]=r,q=+fardo||0,c=calcOferta(nome,mu,emb,tam,med,fardo,preco,de,obs);
  const m=/^\s*whatsapp\s+(\d\d?)\/(\d\d?)/i.exec(obs||''),lanc=String(data).slice(0,10);let d=lanc;
  if(m){const md=m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');d=lanc.slice(0,4)+'-'+md;if(d>lanc)d=(lanc.slice(0,4)-1)+'-'+md}
- return[d,f,c.v!=null?c.v:+preco,pad,{id,m:c.m,falta:c.falta,pacote:c.pacote,marca,emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),suf:de==='fardo'?'a caixa':'a un',obs:obs||''}]}
+ return[d,f,c.v!=null?c.v:+preco,pad,{id,m:c.m,falta:c.falta,pacote:c.pacote,nota:+preco,rotulo:c.rotulo,v:c.v,marca,emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),suf:de==='fardo'?'a caixa':'a un',obs:obs||''}]}
 // cotação digitada à mão vale por unidade de estoque; em matéria-prima contada por pacote, divide pelo peso do nome
 function valorCot(p,x){if(x[4])return x[2];const t=p.mu!=='KG'&&PESO.test(p.n)?tamNome(p.n):null;return t?x[2]/t.v:x[2]}
 function medidaCot(p,x){if(x[4])return x[4].falta?null:x[4].m;if(p.mu==='KG')return'kg';if(!PESO.test(p.n))return'un';const t=tamNome(p.n);return t?t.m:null}
@@ -131,16 +132,16 @@ function cotacao(p){const td=el('td',null,'co g'),ha7=(()=>{const d=new Date();d
  // em destaque: o mais barato e o do vendedor de quem mais se compra
  const vezes=new Map(p.s.map(([f,v])=>[nomeF(f),v])),mx=Math.max(0,...rec.map(x=>vezes.get(nomeF(x[1]))||0)),barato=rec[0]&&comp(rec[0])?rec[0]:null,sempre=mx?rec.find(x=>vezes.get(nomeF(x[1]))===mx):null;
  const top=[...new Set([barato,sempre].filter(Boolean))];if(!top.length&&rec.length)top.push(rec[0]);
- const preco=x=>textoCot(p,x);
+ const preco=x=>x[4]?partes(x[4].nota,x[4].rotulo,x[4].v,x[4].m,x[4].falta):partes(x[2],medidaCot(p,x)==='kg'&&Math.abs(valorCot(p,x)-x[2])<.005?'kg':'unidade',medidaCot(p,x)?valorCot(p,x):null,medidaCot(p,x),'');
  const excluir=x=>{const [d,f,pr,pd,z]=x,ex=el('button','✕');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
   let t;ex.onclick=async ev=>{ev.stopPropagation();if(!t){ex.textContent='Excluir?';t=setTimeout(()=>{t=0;ex.textContent='✕'},5000);return}
    clearTimeout(t);const corpo=z?{acao:'apagarresposta',senha:SENHA,id:z.id}:{acao:'descotar',senha:SENHA,produto:p.n,data:d,fornecedor:f,preco:pr,padaria:pd};
    p.q.splice(p.q.indexOf(x),1);td.replaceWith(cotacao(p));$('st').textContent='Cotação excluída.';
    salvar(corpo).catch(err=>{p.q.push(x);redesenhar();$('st').textContent=`Não excluiu a cotação de ${p.n}: ${err.message}`})};return ex};
- const item=(x,c)=>{const e=el('span',null,c);e.append(el('b',preco(x)),el('small',forCurto(x[1])));if(x[4]&&condicao(x[4].obs)){const a=el('small','⚠','al');a.title=x[4].obs;e.append(a)}if(x[4]){const l=el('span',x[4].falta?`${x[4].pacote}, ${x[4].falta}`:x[4].pacote,x[4].falta?'pac al':'pac');e.append(l)}return e};
+ const item=(x,c)=>{const e=el('span',null,c);const t=preco(x);e.append(el('b',t.valor),el('small',forCurto(x[1])));if(x[4]&&condicao(x[4].obs)){const a=el('small','⚠','al');a.title=x[4].obs;e.append(a)}e.append(el('span',curto(t.emb),'emb'));if(t.conta)e.append(el('span',curto(t.conta),'conta'));if(t.aviso)e.append(el('span',t.aviso,'pac al'));return e};
  const det=el('div',null,'det');det.hidden=true;
- (rec.length?rec:todas.slice(0,1)).forEach(x=>{const [d,f,,pd,z]=x,l=el('div');l.append(el('b',preco(x)),' '+lim(f),excluir(x));
-  l.append(el('div',[z&&z.marca,z&&z.pacote,z&&z.falta,dm(d),pd?'cotado pela '+(PAD[pd]||pd):''].filter(Boolean).join(' · '),'mu'));
+ (rec.length?rec:todas.slice(0,1)).forEach(x=>{const [d,f,,pd,z]=x,l=el('div');const t=preco(x);l.append(el('b',t.valor),' '+lim(f),excluir(x),el('div',t.emb,'emb'));if(t.conta)l.append(el('div',t.conta,'conta'));
+  l.append(el('div',[z&&z.marca,z&&z.falta,dm(d),pd?'cotado pela '+(PAD[pd]||pd):''].filter(Boolean).join(' · '),'mu'));
   if(z&&z.obs.replace(/^\s*whatsapp\s*[\d/]*/i,'').trim())l.append(el('div',z.obs,condicao(z.obs)?'al':'mu'));det.append(l)});
  const abre=()=>{det.hidden=!det.hidden;mais.textContent=det.hidden?rotulo:'fechar';mais.setAttribute('aria-expanded',!det.hidden)};
  const outros=rec.length-top.length,rotulo=outros>0?`ver mais ${outros}`:'detalhes',mais=el('button',rotulo,'vm');mais.type='button';mais.setAttribute('aria-expanded','false');mais.onclick=abre;
@@ -194,7 +195,7 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
    e=>{p.min[pd]=antes;redesenhar();$('st').textContent=`Não salvou o mínimo de ${p.n}: ${e.message}`})};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));const mm=pd?p.min[pd]:null;if(mm){const [m,sub]=embalado(p,mm);tm.append(el('div',curto(m),'mu'),el('div',curto(sub),'mu'))}tr.append(nm,tm);
  SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
   const c=vz('','g t'+wa),cp=vz('','cp'+wa);const es=p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!$('pad').value||x[5]===$('pad').value)).map(x=>embL(p,x)),ig=es.length&&es.every(e=>e[0]===es[0][0]&&e[1]===es[0][1])?es[0]:null,[eu,ek]=ig||[p.mu==='KG'?'KG':'UN',1],ew=pal(eu);if(q)cp.append(el('div',curto(conta_(q/ek,ew)),'qn'));if(k){const st=corDe(p,k),[m,sub]=k.t||!k.pend?embalado(p,k.t):['',''];if(m){const sp=el('span',curto(m),st?st[0]:'');if(st)sp.title=st[1];c.append(sp);if(sub)c.append(el('div',curto(sub),'mu'))}if(k.pend){c.append(el('div',k.pend,m?'mu':''),el('div','falta o peso','al'))}}if(k)c.title='contado em '+k.obs;const pg=el('div',qp?'R$ '+n2(v/qp*ek)+'/'+curto(ew[0]):(q?'s/ preço':''),'mu qn');if(qp||q)cp.append(pg);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)cp.title=det.length?det.map(x=>{const [u,k]=embL(p,x);return `${dm(x[0])}: ${conta_(x[2]/k,pal(u))} a ${rs(x[4]*k)} (${x[1]})`}).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)cp.append(el('div','média','mu'));tr.append(c,cp)});
- ['C','S'].forEach((pd,i)=>{const x=ultimoPago(p,pd),td=vz('','pp'+(i?'':' g'));if(x){const t=pagoTexto(x);td.append(el('b',t.grande));if(t.nota)td.append(el('div',curto(t.nota),x.calc?'':'mu'));td.append(el('div',forCurto(x.f),'mu'),el('div',dm(x.d),'mu'))}tr.append(td)});tr.append(cotacao(p));
+ ['C','S'].forEach((pd,i)=>{const x=ultimoPago(p,pd),td=vz('','pp'+(i?'':' g'));if(x){const t=pagoTexto(x);td.append(el('b',t.valor),el('div',curto(t.emb),'emb'));if(t.conta)td.append(el('div',curto(t.conta),'conta'));if(t.aviso)td.append(el('div',t.aviso,'mu'));td.append(el('div',forCurto(x.f),'mu'),el('div',dm(x.d),'mu'))}tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
  const sel=()=>pedido(p);i.oninput=()=>{const s=sel();s.q=Math.max(0,+i.value||0);if(s.q){s.m=true;mk.checked=true}salva()};
  mk.onchange=()=>{const s=sel();s.m=mk.checked;if(!mk.checked){s.q=0;i.value=''}salva()};const ci=el('td',null,'g');ci.append(i);
