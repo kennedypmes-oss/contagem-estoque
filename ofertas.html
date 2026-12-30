@@ -28,12 +28,14 @@ async function api(c){const r=await fetch(window.API_URL,{method:'POST',body:JSO
 function anoDe(dd,mm,ref){const y=+ref.slice(0,4),t=Date.parse(ref);return[y-1,y,y+1].map(a=>a+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0')).sort((a,b)=>Math.abs(Date.parse(a)-t)-Math.abs(Date.parse(b)-t))[0]}
 function oferta(r,un,hoje){const [id,data,f,,p,marca,emb,tam,med,fardo,preco,de,prazo,pag,obs]=r,lanc=String(data).slice(0,10),o=String(obs||'');
  const z=/^\s*whatsapp\s+(\d\d?)\/(\d\d?)/i.exec(o),dia=z?anoDe(z[1],z[2],lanc):lanc;
- const v=/(?:validade|v[aá]lid[oa]s?(?:\s+at[eé])?|vence(?:\s+em)?|at[eé])\s*:?\s*(?:o\s+)?(?:dia\s+)?(\d\d?)\/(\d\d?)/i.exec(o),ate=v?anoDe(v[1],v[2],dia):'';
+ const v=/(?:validade|v[aá]lid[oa]s?(?:\s+at[eé])?|vence(?:\s+em)?|at[eé])\s*:?\s*(?:o\s+)?(?:dia\s+)?(\d\d?)\/(\d\d?)(?:\s*(?:a|at[eé]|-)\s*(\d\d?)\/(\d\d?))?/i.exec(o);
+ // num período "de X a Y" vale o fim; data anterior à conversa ou marcada "confirmar" não derruba a oferta
+ const fim=v&&!/confirmar/i.test(o)?anoDe(v[3]||v[1],v[4]||v[2],dia):'',ate=fim>=dia?fim:'';
  const h=new Date(hoje+'T12:00'),seg=isoDia(new Date(h.getFullYear(),h.getMonth(),h.getDate()-(h.getDay()+6)%7,12));
  if(ate?ate<hoje:dia<seg)return null;
  const q=+fardo||0,u=de==='fardo'?(q?preco/q:null):+preco,kg=med==='g'||med==='ml'?tam/1000:med==='kg'||med==='L'?+tam:0,m=String(un||'UN').toUpperCase()==='KG'?'kg':'un',base=m==='kg'?(u!=null&&kg?u/kg:null):u;
- const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').split(';').map(s=>s.trim()).filter(s=>s&&!/^validade/i.test(s));
- return{p,f,marca,dia,ate,base,m,preco:+preco,como:de==='fardo'?'a caixa':'a unidade',emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join('; '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
+ const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').replace(/^\s*\(|\)\s*$/g,'').split(/[;,]/).map(s=>s.trim()).filter(s=>s&&!(ate&&/^(validade|v[aá]lid)/i.test(s)));
+ return{p,f,marca,dia,ate,base,m,preco:+preco,como:de==='fardo'?'a caixa':'a unidade',emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
 function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean);
  const l=OF.filter(o=>{const t=lim([o.p,o.marca,o.f].join(' ')).toLowerCase();return q.every(k=>t.includes(k))}),g=new Map;
  l.forEach(o=>{const k=modo==='p'?o.p:o.f;(g.get(k)||g.set(k,[]).get(k)).push(o)});
