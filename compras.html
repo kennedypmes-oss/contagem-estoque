@@ -73,7 +73,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 <div class="mu leg">Cor do fornecedor, por quantas vezes compramos o produto com ele:<span style="background:#2d5f9e;color:#fff">mais</span><span style="background:#86ade0;color:#000">médio</span><span style="background:#cfe0f5;color:#000">pouco</span><span>nunca (vende o mesmo tipo)</span></div><div id="lista"></div><div id="saida"></div></div></main>
 <div id="folha"></div>
 <footer id="rodape" hidden><button class="p" id="gerar">Montar cotações</button></footer>
-<script src="config.js"></script>
+<script src="config.js"></script><script src="preco.js"></script>
 <script>
 let D=[],TODOS=[],SUP={};
 // nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
@@ -85,25 +85,6 @@ const n2=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDig
 const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7),uni=u=>u.toLowerCase();
 let ped={};
-// embalagem como vem na nota: [palavra, plural, artigo]
-const PAL={UN:['unidade','unidades','a'],KG:['kg','kg','o'],CX:['caixa','caixas','a'],PC:['pacote','pacotes','o'],FD:['fardo','fardos','o'],BD:['balde','baldes','o'],SC:['saco','sacos','o'],DY:['display','displays','o'],GRF:['garrafa','garrafas','a'],FR:['frasco','frascos','o'],TP:['caixinha','caixinhas','a'],PT:['pote','potes','o'],BG:['bag','bags','o'],LT:['lata','latas','a'],GL:['galao','galoes','o'],BB:['bombona','bombonas','a'],RL:['rolo','rolos','o'],TB:['tablete','tabletes','o'],VD:['vidro','vidros','o'],ML:['milheiro','milheiros','o'],CT:['cento','centos','o'],BIS:['bisnaga','bisnagas','a'],SH:['sache','saches','o'],CN:['cento','centos','o']};
-const pal=u=>PAL[u]||['embalagem','embalagens','a'];
-let EB={p:{},f:{},d:{},t:{},n:{}},ORIG={};
-// a tabela de embalagens usa o nome de origem, mesmo depois de o produto ser renomeado
-const origem=n=>{let x=n;for(let i=0;i<5&&ORIG[x];i++)x=ORIG[x];return x};
-const hk=s=>{let x=0;for(const c of s)x=(x*31+c.codePointAt(0))%1679616;return x.toString(36).padStart(4,'0')};
-function lerEmb(s,novas){const [fs='',tb='',tam='']=String(s||'').split('~');EB={p:{},f:{},d:{},t:{},n:{}};const F=fs.split('|');
- tb.split(';').filter(Boolean).forEach(g=>{const [cab,l]=g.split(':'),[u,k]=cab.split(',');l.split(' ').forEach(x=>{const h=x.slice(0,4),r=x.slice(4);if(!r){EB.p[h]=[u,+k];return}const [i,d]=r.split('@');if(d)EB.d[h+F[i]+d]=[u,+k];else EB.f[h+F[i]]=[u,+k]})});
- tam.split(';').filter(Boolean).forEach(x=>{const [c,v]=x.split('=');EB.t[c]=v});
- (novas||[]).forEach(([p,f,u,k,d])=>{EB.n[hk(p)+f+d]=EB.n[hk(p)+f]=EB.n[hk(p)]=[u.replace(/^CX.*/,'CX').replace(/^(PCT|PC1|PA)$/,'PC').replace(/^UND$/,'UN'),k]})}
-// unidade da nota e quanto vem nela; f e data afinam quando o fornecedor muda a embalagem
-function emb(p,f,d){if(p.eb&&p.fd===1)return[p.eb,1];const h=hk(origem(p.n)),md=d?d.slice(5,7)+d.slice(8):'';return EB.n[h+f+d]||EB.d[h+f+md]||EB.n[h+f]||EB.f[h+f]||(!f&&EB.n[h])||EB.p[h]||[p.mu==='KG'?'KG':'UN',1]}
-const noNome=p=>{const m=p.n.match(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/i);return m?m[1]+' '+m[2]:''};
-const emKg=t=>{const m=String(t).match(/^([\d,]+)\s?(kg|g)$/i);return m?parseFloat(m[1].replace(',','.'))/(m[2].toLowerCase()==='g'?1000:1):0};
-// palavra da embalagem contada: a do nome manda, depois a da última nota
-function palavraDe(p){if(p.eb&&!(p.fd>1))return pal(p.eb);const t=p.n.toLowerCase(),a=[[/\bbalde\b/,'BD'],[/\blata\b/,'LT'],[/\bbisnaga\b/,'BIS'],[/\bsach/,'SH'],[/\bgarrafa\b|\bgf\b/,'GRF'],[/\bpet\b/,'UN'],[/\bpct\b|\bpacote\b/,'PC'],[/\bpote\b/,'PT'],[/\bbag\b/,'BG'],[/\bsaco\b/,'SC']].find(x=>x[0].test(t));
- if(a)return pal(a[1]);const [u,k]=emb(p);return k>1?pal('UN'):pal(u)}
-const descEmb=(p,u,k)=>{const w=pal(u)[0];if(p.mu==='KG')return u==='KG'?'':`${w} de ${n(k)} kg`;if(k>1)return emKg(noNome(p))===k?`${w} de ${n(k)} kg`:`${w} com ${n(k)}`;const t=EB.t[hk(origem(p.n))+u]||noNome(p)||'';return t?`${w} de ${t}`:w};
 const conta_=(q,w)=>{const i=Math.abs(q-Math.round(q))<.02;return `${i?'':'cerca de '}${i?n(Math.round(q)):q.toLocaleString('pt-BR',{maximumFractionDigits:1})} ${Math.round(q*10)===10?w[0]:w[1]}`};
 // estoque na embalagem e, embaixo, o peso (ou as unidades)
 function embalado(p,q){const [u,k]=emb(p);
@@ -127,7 +108,6 @@ function contado(p,a,b,pd=$('pad').value){const k=p.k.filter(x=>x[0]>=a&&x[0]<=b
  return {q:ex.length?null:t,t,pend:ex.map(x=>x[4]).join(' + '),u:u[0][2],v:r.join(' + '),lojas,obs:dm(d)+(u.length>1?` (${u.length} envios)`:'')+(pd?'':' · '+lojas.map(l=>PAD[l]).join(' e '))}}
 function comprado(p,a,b){const g={},pd=$('pad').value;p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd)).forEach(([d,f,q,u,pr])=>{const k=f+u,o=g[k]||(g[k]={f,u,q:0,v:0,qp:0,d});o.q+=q;if(pr){o.v+=pr*q;o.qp+=q}if(d>o.d)o.d=d});return Object.values(g)}
 const vz=(t,c)=>el('td',t||'',c);
-function ultimo(p,pd){const l=p.c.filter(x=>x[4]&&x[5]===pd),c=l.sort((a,b)=>a[0]<b[0]?1:-1)[0];if(!c)return null;const u=l.filter(x=>x[0]===c[0]&&x[1]===c[1]),q=u.reduce((s,x)=>s+x[2],0);return [c[0],c[1],u.reduce((s,x)=>s+x[4]*x[2],0)/q]}
 const PAD={C:'Cristóvão',S:'Soberana'};
 const curto=t=>t.replace(/\bunidades?\b/g,'un');
 const forCurto=f=>lim(f).replace(/ (Distribuidor|Dist|Embalagens).*$/,'');
@@ -206,8 +186,7 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
   catch(e){mi.value=p.min[pd]!=null?p.min[pd]:'';$('st').textContent='Não salvou o mínimo: '+e.message}};const tm=el('td',null,'mn');if(pd)tm.append(mi);else Object.entries(PAD).forEach(([l,r])=>tm.append(el('div',`${r}: ${p.min[l]!=null?n(p.min[l]):'—'}`,'mu')));const mm=pd?p.min[pd]:null;if(mm){const [m,sub]=embalado(p,mm);tm.append(el('div',curto(m),'mu'),el('div',curto(sub),'mu'))}tr.append(nm,tm);
  SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';const k=contado(p,a,b),cs=comprado(p,a,b),q=cs.reduce((s,o)=>s+o.q,0),qp=cs.reduce((s,o)=>s+o.qp,0),v=cs.reduce((s,o)=>s+o.v,0);
   const c=vz('','g t'+wa),cp=vz('','cp'+wa);const es=p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!$('pad').value||x[5]===$('pad').value)).map(x=>emb(p,x[1],x[0])),ig=es.length&&es.every(e=>e[0]===es[0][0]&&e[1]===es[0][1])?es[0]:null,[eu,ek]=ig||[p.mu==='KG'?'KG':'UN',1],ew=pal(eu);if(q)cp.append(el('div',curto(conta_(q/ek,ew)),'qn'));if(k){const st=corDe(p,k),[m,sub]=k.t||!k.pend?embalado(p,k.t):['',''];if(m){const sp=el('span',curto(m),st?st[0]:'');if(st)sp.title=st[1];c.append(sp);if(sub)c.append(el('div',curto(sub),'mu'))}if(k.pend){c.append(el('div',k.pend,m?'mu':''),el('div','falta o peso','al'))}}if(k)c.title='contado em '+k.obs;const pg=el('div',qp?'R$ '+n2(v/qp*ek)+'/'+curto(ew[0]):(q?'s/ preço':''),'mu qn');if(qp||q)cp.append(pg);const det=p.c.filter(x=>x[0]>=a&&x[0]<=b&&x[4]&&(!$('pad').value||x[5]===$('pad').value)).sort((x,y)=>x[0]<y[0]?-1:1);if(cs.length)cp.title=det.length?det.map(x=>{const [u,k]=emb(p,x[1],x[0]);return `${dm(x[0])}: ${conta_(x[2]/k,pal(u))} a ${rs(x[4]*k)} (${x[1]})`}).join('\n'):cs.map(o=>o.f).join(', ');if(new Set(det.map(x=>x[4].toFixed(2))).size>1)cp.append(el('div','média','mu'));tr.append(c,cp)});
- ['C','S'].forEach((pd,i)=>{const l=ultimo(p,pd),td=vz('','pp'+(i?'':' g'));if(l){const [u,k]=emb(p,l[1],l[0]),w=pal(u),de=descEmb(p,u,k);// Ambev: o preco que interessa e o da unidade (a embalagem vai entre parenteses)
- const porUn=l[1]==='Ambev'&&p.mu==='UN';td.append(el('b',rs(porUn?l[2]:l[2]*k)),el('div',curto(porUn?`a unidade${k>1&&de?` (${de})`:''}`:`${w[2]} ${w[0]}${de&&de!==w[0]?de.slice(w[0].length):''}`),'mu'),el('div',forCurto(l[1]),'mu'),el('div',dm(l[0]),'mu'))}tr.append(td)});tr.append(cotacao(p));
+ ['C','S'].forEach((pd,i)=>{const x=ultimoPago(p,pd),td=vz('','pp'+(i?'':' g'));if(x)td.append(el('b',rs(x.v)),el('div',curto(x.rotulo),'mu'),el('div',forCurto(x.f),'mu'),el('div',dm(x.d),'mu'));tr.append(td)});tr.append(cotacao(p));
  const o=ped[p.n]||{q:'',f:null},i=el('input');i.type='number';i.min=0;i.inputMode='decimal';i.value=o.q||'';i.setAttribute('aria-label','Quantidade a pedir de '+p.n);
  const sel=()=>pedido(p);i.oninput=()=>{const s=sel();s.q=Math.max(0,+i.value||0);if(s.q){s.m=true;mk.checked=true}salva()};
  mk.onchange=()=>{const s=sel();s.m=mk.checked;if(!mk.checked){s.q=0;i.value=''}salva()};const ci=el('td',null,'g');ci.append(i);
