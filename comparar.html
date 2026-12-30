@@ -138,6 +138,32 @@ function pedidos(){const box=$('pedidos');box.textContent='';
  secao('Pedidos já enviados',Object.keys(ja).sort().reverse().map(k=>{const l=ja[k],{data,f,pad}=l[0],c=el('section',null,'pc ja');card(c,lim(f),pad,'enviado '+dm(data));
   l.forEach(x=>{const r=D.res.find(y=>y.id===x.id);item(c,x.p,[x.marca,r?descEmb(r):x.emb].filter(Boolean).join(' · '),`${n(x.q)} ${r?unid(r):''} × ${rs(x.preco)} = ${rs(x.total)}`,excluir(()=>agir({acao:'apagarpedido',id:x.id},'Item excluído do pedido enviado.')))});
   c.append(el('div','Total: '+rs(l.reduce((a,x)=>a+x.total,0)),'tot'));return c}))}
+// confere pedido x nota faturada (usada pela rotina das notas; não muda a tela)
+function conferir(C,compras,hoje){
+ const curto=f=>lim(f).toLowerCase().replace(/\b(distribuidor|dist)\b/g,'').trim(),mesmo=(a,b)=>{a=curto(a);b=curto(b);return a===b||a.startsWith(b+' ')||b.startsWith(a+' ')};
+ const antes=d=>new Date(Date.parse(d)-864e5).toISOString().slice(0,10),resp=new Map(C.respostas.map(r=>[r[0],r]));
+ // quantos kg (ou un) vêm em cada volume pedido; null = não dá para converter
+ const fator=(id,p)=>{const r=resp.get(id);if(!r)return null;const tam=+r[7]||0,med=r[8],fardo=+r[9]||0,porF=fardo>1||r[11]==='fardo';if(porF&&!fardo)return null;const v=porF?fardo:1;
+  if(String(C.unidades[p]||'UN').toUpperCase()!=='KG')return v;const kg=med==='g'||med==='ml'?tam/1000:med==='un'?0:tam;return kg?v*kg:null};
+ const g=new Map();C.pedidos.forEach(([id,data,f,pad,p,marca,emb,q,preco,total])=>{const k=f+'|'+pad+'|'+p,x=g.get(k)||{f,pad,p,data:String(data).slice(0,10),q:0,vol:0,total:0,conv:true},ft=fator(id,p);
+  if(String(data).slice(0,10)<x.data)x.data=String(data).slice(0,10);x.vol+=+q;x.total+=+total;if(ft)x.q+=q*ft;else x.conv=false;g.set(k,x)});
+ const ped=new Map();g.forEach(x=>{const k=x.f+'|'+x.pad;(ped.get(k)||ped.set(k,[]).get(k)).push(x)});
+ const num=v=>n(Math.round(v*1000)/1000),out=[];
+ ped.forEach(itens=>{const {f,pad}=itens[0],desde=antes(itens.map(x=>x.data).sort()[0]),loja=pad==='S'?'Soberana':pad==='C'?'Cristovão':'as duas',cab=`${f} (${loja}, pedido de ${dm(itens[0].data)})`;
+  const nf=compras.filter(r=>r[6]!=='L'&&r[0]>=desde&&mesmo(r[1],f)&&(!pad||r[5]===pad));
+  if(!nf.length){const dias=Math.floor((Date.parse(hoje)-Date.parse(itens[0].data))/864e5);if(dias>=3)out.push(`${cab}: ainda sem nota depois de ${dias} dias.`);return}
+  itens.forEach(x=>{const l=nf.filter(r=>r[2]===x.p),fat=l.reduce((s,r)=>s+r[3],0),un=String(C.unidades[x.p]||'UN').toLowerCase();
+   if(!fat){out.push(`${cab}: ${x.p} não veio na nota (pedido ${x.conv?num(x.q)+' '+un:num(x.vol)+' volume(s)'}).`);return}
+   if(!x.conv){out.push(`${cab}: ${x.p} conferir na mão, pedido ${num(x.vol)} volume(s) e faturado ${num(fat)} ${un}.`);return}
+   if(fat<x.q*.98)out.push(`${cab}: ${x.p} faltou ${num(x.q-fat)} ${un} (pedido ${num(x.q)}, faturado ${num(fat)}).`);
+   else if(fat>x.q*1.02)out.push(`${cab}: ${x.p} veio a mais, ${num(fat-x.q)} ${un} (pedido ${num(x.q)}, faturado ${num(fat)}).`);
+   const pp=x.total/x.q,pn=l.reduce((s,r)=>s+r[3]*r[4],0)/fat;if(Math.abs(pn/pp-1)>.01)out.push(`${cab}: ${x.p} preço diferente, combinado ${rs(pp)} e faturado ${rs(pn)} por ${un}.`)});
+  // nas datas em que o pedido chegou, o que veio sem ter sido pedido
+  const datas=new Set(nf.filter(r=>itens.some(x=>x.p===r[2])).map(r=>r[0]));
+  [...new Set(nf.filter(r=>datas.has(r[0])&&!itens.some(x=>x.p===r[2])).map(r=>r[2]))].forEach(p=>out.push(`${cab}: veio ${p} na nota sem estar no pedido.`))});
+ return out}
+async function conferirPedidos(){const [C,B]=await Promise.all([api({acao:'comparar'}),api({acao:'compras'})]);return{pedidos:C.pedidos.length,avisos:conferir(C,B.compras,new Date().toLocaleDateString('sv-SE'))}}
+
 // folha com os pedidos já enviados, um quadro por dia, fornecedor e padaria
 function imprimir(){const box=$('impresso');box.textContent='';const por={};
  enviados().forEach(x=>(por[x.data+'|'+x.f+'|'+x.pad]=por[x.data+'|'+x.f+'|'+x.pad]||[]).push(x));
