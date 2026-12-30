@@ -122,7 +122,7 @@ $('criar').onclick=async()=>{const horas=Number($('horas').value);if(!(horas>0&&
 function iniciar(){const h=location.hash.slice(1);
  if(!API){aviso('Falta ligar a planilha (instalação).');return}
  if(h.startsWith('t=')){token=h.slice(2);gravar('ultimo',token);abrirLink()}
- else if(h==='admin'){$('admin').hidden=false;aviso('');$('senha').value=ler_loja('senha','');if($('senha').value)entrar()}
+ else if(h==='admin'){$('admin').hidden=false;$('barra').hidden=false;$('h1').textContent='Pedir contagem';document.title='Pedir contagem';aviso('');$('senha').value=ler_loja('senha','');if($('senha').value)entrar()}
  else if(ler_loja('ultimo','')){token=ler_loja('ultimo','');abrirLink()}
  else aviso('Abra pelo link de contagem que você recebeu.')}
 addEventListener('hashchange',()=>location.reload());

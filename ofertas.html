@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Encartes e ofertas</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b675f;--ln:#dedad2;--ac:#b3261e;--ok:#2e7d32;--av:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#211f1c;--tx:#eeebe4;--mu:#a5a096;--ln:#39362f;--ac:#e0584f;--ok:#66c06a;--av:#e3b04b}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:12px}
+h1{font-size:22px;margin:8px 0}input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:9px 12px}button{cursor:pointer}button.on{background:var(--tx);color:var(--bg)}
+#login[hidden]{display:none}
+.fil{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fil input[type=search]{flex:1;min-width:200px}.mu{color:var(--mu);font-size:13.5px}
+.g{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin:10px 0}.g h2{font-size:16px;margin:0 0 4px}
+.o{display:flex;gap:10px;border-top:1px solid var(--ln);padding:7px 0}.o .p{min-width:112px;font-weight:700}.o .p small{display:block;font-weight:400;color:var(--mu);font-size:12.5px}.o.best .p{color:var(--ok)}.o .i{flex:1}.min{color:var(--av);font-size:13.5px;font-weight:600}
+.barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
+</style></head><body><main>
+<nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html">Gerenciar contagens</a><a href="compras.html">Preços e cotações</a><a href="comparar.html">Acompanhar pedidos</a><a href="ofertas.html" aria-current="page">Encartes e ofertas</a></nav>
+<h1>Encartes e ofertas</h1>
+<div id="login" class="fil"><input id="senha" type="password" placeholder="Senha" aria-label="Senha"><button id="entrar">Entrar</button></div>
+<div id="tela" hidden><div class="fil"><input type="search" id="busca" placeholder="Buscar produto (ex.: maionese)" aria-label="Buscar produto"><button id="pp" class="on">Por produto</button><button id="pf">Por fornecedor</button><button id="atualizar">Atualizar</button></div>
+<div class="mu">O que os vendedores mandaram. Vencidas somem; sem validade, vale só a semana. Verde = mais barato por kg ou unidade.</div></div>
+<div id="st" class="mu" role="status"></div><div id="lista"></div>
+</main><script src="config.js"></script><script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const lim=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'e');
+const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:3}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const isoDia=d=>d.toLocaleDateString('sv-SE');
+let SENHA='',OF=[],modo='p';
+async function api(c){const r=await fetch(window.API_URL,{method:'POST',body:JSON.stringify({senha:SENHA,...c}),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
+// data "dd/mm" no ano mais próximo da data de referência
+function anoDe(dd,mm,ref){const y=+ref.slice(0,4),t=Date.parse(ref);return[y-1,y,y+1].map(a=>a+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0')).sort((a,b)=>Math.abs(Date.parse(a)-t)-Math.abs(Date.parse(b)-t))[0]}
+function oferta(r,un,hoje){const [id,data,f,,p,marca,emb,tam,med,fardo,preco,de,prazo,pag,obs]=r,lanc=String(data).slice(0,10),o=String(obs||'');
+ const z=/^\s*whatsapp\s+(\d\d?)\/(\d\d?)/i.exec(o),dia=z?anoDe(z[1],z[2],lanc):lanc;
+ const v=/(?:validade|v[aá]lid[oa]s?(?:\s+at[eé])?|vence(?:\s+em)?|at[eé])\s*:?\s*(?:o\s+)?(?:dia\s+)?(\d\d?)\/(\d\d?)/i.exec(o),ate=v?anoDe(v[1],v[2],dia):'';
+ const h=new Date(hoje+'T12:00'),seg=isoDia(new Date(h.getFullYear(),h.getMonth(),h.getDate()-(h.getDay()+6)%7,12));
+ if(ate?ate<hoje:dia<seg)return null;
+ const q=+fardo||0,u=de==='fardo'?(q?preco/q:null):+preco,kg=med==='g'||med==='ml'?tam/1000:med==='kg'||med==='L'?+tam:0,m=String(un||'UN').toUpperCase()==='KG'?'kg':'un',base=m==='kg'?(u!=null&&kg?u/kg:null):u;
+ const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').split(';').map(s=>s.trim()).filter(s=>s&&!/^validade/i.test(s));
+ return{p,f,marca,dia,ate,base,m,preco:+preco,como:de==='fardo'?'a caixa':'a unidade',emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join('; '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
+function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean);
+ const l=OF.filter(o=>{const t=lim([o.p,o.marca,o.f].join(' ')).toLowerCase();return q.every(k=>t.includes(k))}),g=new Map;
+ l.forEach(o=>{const k=modo==='p'?o.p:o.f;(g.get(k)||g.set(k,[]).get(k)).push(o)});
+ if(!g.size){box.append(el('div',q.length?'Nenhuma oferta válida para essa busca.':'Nenhuma oferta válida agora.','g'));return}
+ [...g.keys()].sort((a,b)=>lim(a).localeCompare(lim(b),'pt',{numeric:true})).forEach(k=>{const c=el('section',null,'g'),its=g.get(k);c.append(el('h2',lim(k)));
+  its.sort((a,b)=>modo==='p'?(a.base==null)-(b.base==null)||(a.base??a.preco)-(b.base??b.preco):lim(a.p).localeCompare(lim(b.p),'pt',{numeric:true}));
+  its.forEach((o,i)=>{const d=el('div',null,'o'+(modo==='p'&&!i&&o.base!=null&&its.length>1?' best':'')),p=el('div',null,'p'),x=el('div',null,'i');
+   p.append(o.base!=null?rs(o.base)+'/'+o.m:rs(o.preco));p.append(el('small',rs(o.preco)+' '+o.como));
+   x.append(el('div',modo==='p'?lim(o.f):lim(o.p)),el('div',[o.marca,o.emb].filter(Boolean).join(' · '),'mu'),el('div',[dm(o.dia),o.ate?'vale até '+dm(o.ate):'vale na semana',o.cond].filter(Boolean).join(' · '),'mu'));
+   if(o.min)x.append(el('div',o.min,'min'));if(o.obs)x.append(el('div',o.obs,'mu'));d.append(p,x);c.append(d)});box.append(c)})}
+async function carregar(){const r=await api({acao:'comparar',dias:45}),hoje=isoDia(new Date()),vistos=new Set;
+ // a mesma oferta lançada duas vezes aparece uma vez (vale a mais nova)
+ OF=r.respostas.slice().reverse().map(x=>oferta(x,r.unidades[x[4]],hoje)).filter(o=>o&&!vistos.has([o.p,o.f,o.marca,o.emb].join('|'))&&vistos.add([o.p,o.f,o.marca,o.emb].join('|')));desenha()}
+async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';
+ try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}catch(e){$('st').textContent=e.message}}
+$('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};$('busca').oninput=desenha;
+[['pp','p'],['pf','f']].forEach(([i,m])=>$(i).onclick=()=>{modo=m;$('pp').className=m==='p'?'on':'';$('pf').className=m==='f'?'on':'';desenha()});
+$('atualizar').onclick=()=>{$('st').textContent='Carregando…';carregar().then(()=>$('st').textContent='',e=>$('st').textContent=e.message)};
+try{$('senha').value=JSON.parse(localStorage.getItem('senha'))||''}catch(e){}if($('senha').value)entrar();
+</script></body></html>

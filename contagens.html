@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Contagens</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Gerenciar contagens</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b675f;--ln:#dedad2;--ac:#b3261e;--z:#eceae4}
 @media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#211f1c;--tx:#eeebe4;--mu:#a5a096;--ln:#39362f;--ac:#e0584f;--z:#2e2b26}}
@@ -13,8 +13,9 @@ select,input,button{font:inherit;color:inherit;background:var(--card);border:1px
 summary{cursor:pointer}summary b{margin-right:6px}
 table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}th,td{border-bottom:1px solid var(--ln);padding:5px 6px;text-align:left;vertical-align:top}th{font-size:13px;color:var(--mu)}tbody tr:nth-child(even){background:var(--z)}
 td.q{white-space:nowrap;font-weight:700}td input{width:90px;padding:3px 6px}.mini{font-size:13px;padding:2px 8px}.al{color:var(--ac);font-size:13px}
+.barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
 </style></head><body><main>
-<h1>Contagens</h1><div><a href="index.html#admin">Criar link de contagem</a> · <a href="compras.html">Avaliação de compras</a></div>
+<nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html" aria-current="page">Gerenciar contagens</a><a href="compras.html">Preços e cotações</a><a href="comparar.html">Acompanhar pedidos</a><a href="ofertas.html">Encartes e ofertas</a></nav><h1>Gerenciar contagens</h1>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div>
 <div id="tela" hidden>

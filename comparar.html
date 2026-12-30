@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Comparar cotações</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Acompanhar pedidos</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b675f;--ln:#dedad2;--ac:#b3261e;--hd:#e6e3da;--ok:#e7f4e8;--sel:#2d5f9e;--av:#fdf1d6}
 @media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#211f1c;--tx:#eeebe4;--mu:#a5a096;--ln:#39362f;--ac:#e0584f;--hd:#2e2b26;--ok:#1f3320;--sel:#86ade0;--av:#3a3018}}
@@ -30,8 +30,9 @@ td.pr.fechado{background:#1e5c22;color:#fff}td.pr.fechado .mu{color:#fff}td.pr.f
 .pc .f{font-size:16px;font-weight:800}.pc .it{border-top:1px solid rgba(255,255,255,.35);margin-top:5px;padding-top:4px}.pc .t{display:flex;justify-content:space-between;gap:6px;align-items:center}.pc .pn{font-weight:700}.pc .v{font-size:13.5px;font-weight:700}
 .pc .mini{background:transparent;border-color:#cfe0f5;color:#fff}.pc .tot{border-top:2px solid #fff;margin-top:6px;padding-top:4px;font-size:15px;font-weight:800;text-align:right}
 .pc .zap{display:block;width:100%;margin-top:8px;background:#fff;color:#16365e;border:0;font-weight:800;font-size:14px;padding:7px;border-radius:8px}.pc .conf{display:block;width:100%;margin-top:6px;background:#2e7d32;color:#fff;border:0;font-weight:700;padding:7px;border-radius:8px}#impresso{display:none}@media print{body{background:#fff;color:#000}main{padding:0}main>*{display:none!important}main>#impresso{display:block!important}#impresso table{width:100%;margin:4px 0 16px}#impresso th,#impresso td{position:static;min-width:0;border:1px solid #999;padding:3px 6px;background:none;color:#000}#impresso section{break-inside:avoid}#impresso .d{text-align:right;white-space:nowrap}@page{margin:12mm}}
+.barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
 </style></head><body><main>
-<h1>Comparar cotações</h1><div><a href="inicio.html">Início</a> · <a href="compras.html">Compras e cotação</a></div>
+<nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html">Gerenciar contagens</a><a href="compras.html">Preços e cotações</a><a href="comparar.html" aria-current="page">Acompanhar pedidos</a><a href="ofertas.html">Encartes e ofertas</a></nav><h1>Acompanhar pedidos</h1>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
 <div class="mu" id="st" role="status"></div>
 <div id="tela" hidden><div class="fil"><select id="pad" aria-label="Padaria"><option value="">As duas padarias</option><option value="C">Cristóvão Colombo</option><option value="S">Soberana</option></select><button id="atualizar">Atualizar</button><button id="imprimir">Imprimir pedidos enviados</button><button id="limpar">Excluir comparações</button><span class="mu"><span id="periodo">O que você pediu nesta semana.</span> Azul = o que você escolheu, toque em OK para pôr no pedido · tracejado verde = sugestão mais barata.</span></div>
@@ -107,7 +108,7 @@ function desenha(){const env=D.env.filter(daLoja),res=D.res.filter(daLoja),box=$
  const fechado=([p,pad])=>{const l=res.filter(x=>x.p===p&&x.pad===pad);return l.some(x=>noPedido(x)||x.fechado)&&!l.some(x=>marcado(x)&&!x.ok)};
  const vis=[...linhas.values()].filter(l=>!feito(l)).sort((a,b)=>fechado(a)-fechado(b)||lim(a[0]).localeCompare(lim(b[0]),'pt',{numeric:true}));
  const forns=[...new Set([...env,...res].filter(x=>vis.some(([p,pad])=>x.p===p&&x.pad===pad)).map(x=>x.f))].sort((a,b)=>a.localeCompare(b));
- if(!vis.length){box.append(el('div',linhas.size?'Nada em aberto: os pedidos enviados estão abaixo.':'Você ainda não pediu cotação nesta semana. Envie pela tela Compras e cotação ou pelo WhatsApp.','card'));pedidos();return}
+ if(!vis.length){box.append(el('div',linhas.size?'Nada em aberto: os pedidos enviados estão abaixo.':'Você ainda não pediu cotação nesta semana. Envie pela tela Preços e cotações ou pelo WhatsApp.','card'));pedidos();return}
  const rol=el('div',null,'rol'),t=el('table'),h=t.createTHead().insertRow(),th=(x,c)=>{const e=el('th',x,c);h.append(e);return e};
  th('Produto','pr');th('Pedir','q');forns.forEach(f=>{const c=th(lim(f)),rf=res.filter(x=>x.f===f),cond=[...new Set(rf.flatMap(x=>[x.prazo,x.pag]).filter(Boolean))].join(' · ');
   c.append(el('div',rf.length?cond||'respondeu':'aguardando resposta','mu'))});
