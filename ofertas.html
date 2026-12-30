@@ -34,7 +34,7 @@ function oferta(r,un,hoje){const [id,data,f,,p,marca,emb,tam,med,fardo,preco,de,
  const h=new Date(hoje+'T12:00'),seg=isoDia(new Date(h.getFullYear(),h.getMonth(),h.getDate()-(h.getDay()+6)%7,12));
  if(ate?ate<hoje:dia<seg)return null;
  const q=+fardo||0,u=de==='fardo'?(q?preco/q:null):+preco,kg=med==='g'||med==='ml'?tam/1000:med==='kg'||med==='L'?+tam:0,m=String(un||'UN').toUpperCase()==='KG'?'kg':'un',base=m==='kg'?(u!=null&&kg?u/kg:null):u;
- const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').replace(/^\s*\(|\)\s*$/g,'').split(/[;,]/).map(s=>s.trim()).filter(s=>s&&!(ate&&/^(validade|v[aá]lid)/i.test(s)));
+ const resto=o.replace(/^\s*whatsapp\s*[\d\/]*/i,'').replace(/^\s*\(|\)\s*$/g,'').split(/;|,(?!\d)/).map(s=>s.trim()).filter(s=>s&&!(ate&&/^(validade|v[aá]lid)/i.test(s)));
  return{p,f,marca,dia,ate,base,m,preco:+preco,como:de==='fardo'?'a caixa':'a unidade',emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),min:resto.filter(s=>/m[ií]nim/i.test(s)).join('; '),obs:resto.filter(s=>!/m[ií]nim/i.test(s)).join(', '),cond:[prazo,pag].filter(Boolean).join(' · ')}}
 function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean);
  const l=OF.filter(o=>{const t=lim([o.p,o.marca,o.f].join(' ')).toLowerCase();return q.every(k=>t.includes(k))}),g=new Map;
