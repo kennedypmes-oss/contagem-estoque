@@ -43,7 +43,8 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 .rol td.co span.ja{display:flex;gap:4px;justify-content:center;align-items:baseline;white-space:nowrap;border:0;padding:0;margin:1px 0}
 .rol td.co span.ja b{font-size:14px}.rol td.co span.ja small{font-size:12px;color:var(--mu)}
 .rol td.co span.ja.bom b{color:#2e7d32}@media(prefers-color-scheme:dark){.rol td.co span.ja.bom b{color:#66c06a}}
-.rol td.co span.ja button{border:0;background:none;padding:0 2px;color:var(--mu);font-size:12px}
+.rol td.co span.ja{cursor:pointer}.rol td.co button.vm{border:0;background:none;color:var(--mu);font-size:12px;text-decoration:underline;padding:0 4px}
+.rol td.co .det{text-align:left;font-size:12.5px;white-space:normal;min-width:190px;max-width:240px;margin:2px auto}.rol td.co .det>div{border-top:1px solid var(--ln);padding:3px 0}.rol td.co .det button{border:0;background:none;padding:0 4px;color:var(--mu);font-size:12px;float:right}
 .rol td.co>button{padding:0 10px;font-size:13px}
 .rol td.for{min-width:120px;max-width:170px;text-align:center}.rol td.for label{display:inline-block;margin:1px;font-size:12px}
 .rol td input[type=number]{width:58px;padding:3px 4px}
@@ -131,16 +132,36 @@ const curto=t=>t.replace(/\bunidades?\b/g,'un');
 const forCurto=f=>lim(f).replace(/ (Distribuidor|Dist|Embalagens).*$/,'');
 // ordem alfabetica por parte do nome: "Pepsi" vem antes de "Pepsi Zero"
 const ordA=(a,b)=>{const x=lim(a).split(', '),y=lim(b).split(', ');for(let i=0;i<Math.max(x.length,y.length);i++){const c=(x[i]||'').localeCompare(y[i]||'','pt',{numeric:true,sensitivity:'base'});if(c)return c}return 0};
+// preço do vendedor (encarte ou WhatsApp) convertido para kg ou unidade; suf diz quando não deu para converter
+const nomeF=f=>lim(f).toLowerCase().replace(/ (distribuidor|dist|embalagens)\b.*$/,'').trim();
+function doZap(r,mu){const [id,data,f,pad,,marca,emb,tam,med,fardo,preco,de,,,obs]=r,q=+fardo||0,un=de==='fardo'?(q?preco/q:null):+preco;
+ const kg=med==='g'||med==='ml'?tam/1000:med==='kg'||med==='L'?+tam:0,v=mu==='KG'?(un!=null&&kg?un/kg:null):un;
+ const m=/^\s*whatsapp\s+(\d\d?)\/(\d\d?)/i.exec(obs||''),lanc=String(data).slice(0,10);let d=lanc;
+ if(m){const md=m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');d=lanc.slice(0,4)+'-'+md;if(d>lanc)d=(lanc.slice(0,4)-1)+'-'+md}
+ return[d,f,v!=null?v:+preco,pad,{id,suf:v!=null?'':de==='fardo'?'a caixa':'a un',marca,emb:[emb,tam&&med?n(+tam)+' '+med:'',q>1?'caixa com '+n(q):''].filter(Boolean).join(' '),obs:obs||''}]}
+const condicao=o=>/m[ií]nim|validade|v[aá]lid[oa]|at[eé] \d|at[eé] o dia|enquanto durar|vence/i.test(o||'');
 function cotacao(p){const td=el('td',null,'co g'),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
- const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(x[1]+x[3])&&vistos.add(x[1]+x[3])).sort((a,b)=>a[2]-b[2]);
- const item=(x,c)=>{const [d,f,pr,pd]=x,e=el('span',null,c),ex=el('button','✕');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
-  e.title=`${lim(f)} · ${dm(d)} · cotado pela ${PAD[pd]||pd}`;
-  let t;ex.onclick=async()=>{if(!t){ex.textContent='Excluir?';t=setTimeout(()=>{t=0;ex.textContent='✕'},5000);return}
+ const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,chave=x=>nomeF(x[1])+x[3]+(x[4]&&x[4].marca||''),comp=x=>!(x[4]&&x[4].suf);
+ // os que dão para comparar vêm antes, do mais barato ao mais caro
+ const rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(chave(x))&&vistos.add(chave(x))).sort((a,b)=>comp(b)-comp(a)||a[2]-b[2]);
+ // em destaque: o mais barato e o do vendedor de quem mais se compra
+ const vezes=new Map(p.s.map(([f,v])=>[nomeF(f),v])),mx=Math.max(0,...rec.map(x=>vezes.get(nomeF(x[1]))||0)),barato=rec[0]&&comp(rec[0])?rec[0]:null,sempre=mx?rec.find(x=>vezes.get(nomeF(x[1]))===mx):null;
+ const top=[...new Set([barato,sempre].filter(Boolean))];if(!top.length&&rec.length)top.push(rec[0]);
+ const preco=x=>rs(x[2])+(x[4]&&x[4].suf?' '+x[4].suf:'');
+ const excluir=x=>{const [d,f,pr,pd,z]=x,ex=el('button','✕');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
+  let t;ex.onclick=async ev=>{ev.stopPropagation();if(!t){ex.textContent='Excluir?';t=setTimeout(()=>{t=0;ex.textContent='✕'},5000);return}
    clearTimeout(t);ex.disabled=true;$('st').textContent='Excluindo a cotação…';
-   try{await api({acao:'descotar',senha:SENHA,produto:p.n,data:d,fornecedor:f,preco:pr,padaria:pd});p.q.splice(p.q.indexOf(x),1);$('st').textContent='Cotação excluída.';td.replaceWith(cotacao(p))}
-   catch(err){t=0;ex.disabled=false;ex.textContent='✕';$('st').textContent='Não excluiu: '+err.message}};
-  e.append(el('b',rs(pr)),el('small',forCurto(f)),ex);return e};
- if(rec.length){rec.slice(0,3).forEach((x,i)=>td.append(item(x,i?'ja':'ja bom')))}else if(todas.length){td.append(item(todas[0],'ja'),el('div','antiga, cotar de novo','mu'))}
+   try{await api(z?{acao:'apagarresposta',senha:SENHA,id:z.id}:{acao:'descotar',senha:SENHA,produto:p.n,data:d,fornecedor:f,preco:pr,padaria:pd});p.q.splice(p.q.indexOf(x),1);$('st').textContent='Cotação excluída.';td.replaceWith(cotacao(p))}
+   catch(err){t=0;ex.disabled=false;ex.textContent='✕';$('st').textContent='Não excluiu: '+err.message}};return ex};
+ const item=(x,c)=>{const e=el('span',null,c);e.append(el('b',preco(x)),el('small',forCurto(x[1])));if(x[4]&&condicao(x[4].obs)){const a=el('small','⚠','al');a.title=x[4].obs;e.append(a)}return e};
+ const det=el('div',null,'det');det.hidden=true;
+ (rec.length?rec:todas.slice(0,1)).forEach(x=>{const [d,f,,pd,z]=x,l=el('div');l.append(el('b',preco(x)),' '+lim(f),excluir(x));
+  l.append(el('div',[z&&z.marca,z&&z.emb,dm(d),pd?'cotado pela '+(PAD[pd]||pd):''].filter(Boolean).join(' · '),'mu'));
+  if(z&&z.obs.replace(/^\s*whatsapp\s*[\d/]*/i,'').trim())l.append(el('div',z.obs,condicao(z.obs)?'al':'mu'));det.append(l)});
+ const abre=()=>{det.hidden=!det.hidden;mais.textContent=det.hidden?rotulo:'fechar';mais.setAttribute('aria-expanded',!det.hidden)};
+ const outros=rec.length-top.length,rotulo=outros>0?`ver mais ${outros}`:'detalhes',mais=el('button',rotulo,'vm');mais.type='button';mais.setAttribute('aria-expanded','false');mais.onclick=abre;
+ if(rec.length)top.forEach(x=>{const e=item(x,x===barato?'ja bom':'ja');e.onclick=abre;td.append(e)});else if(todas.length){const e=item(todas[0],'ja');e.onclick=abre;td.append(e,el('div','antiga, cotar de novo','mu'))}
+ if(todas.length)td.append(mais,det);
  const bt=el('button','+');bt.type='button';bt.title='Lançar preço cotado';bt.setAttribute('aria-label','Lançar preço cotado de '+p.n);td.append(bt);
  bt.onclick=()=>{bt.hidden=true;const fm=el('form'),sf=el('select'),ip=el('input'),sp=el('select'),ok=el('button','Salvar cotação','p');
   sf.setAttribute('aria-label','Fornecedor da cotação');[...new Set([...p.s.map(x=>x[0]),...doGrupo(p)])].forEach(f=>sf.append(opc(f)));
@@ -168,7 +189,7 @@ function corrigir(p,td,bt,tr){bt.hidden=true;const f=el('form',null,'aj');
  f.onsubmit=async e=>{e.preventDefault();ok.disabled=true;$('st').textContent='Salvando a correção…';
   try{await api({acao:'ajustar',senha:SENHA,produto:p.n,nome:nome.value,embalagem:eb.value,por_fardo:fd.value,kg_pacote:wk.value});
    const novo=nome.value.replace(/\s+/g,' ').trim();if(ped[p.n]&&novo!==p.n){ped[novo]=ped[p.n];delete ped[p.n];salva()}
-   const y=scrollY;montar(await api({acao:'compras',senha:SENHA}));desenha();scrollTo(0,y);$('st').textContent='Correção salva.'}
+   const y=scrollY;montar(await dados());desenha();scrollTo(0,y);$('st').textContent='Correção salva.'}
   catch(x){ok.disabled=false;$('st').textContent='Não salvou: '+x.message}}}
 function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0][2])||(p.e[0]&&p.e[0][2])||'UN';
  const nm=el('td',lim(p.n),'nm');nm.append(el('span',' ('+uni(u)+')','mu'));
@@ -271,7 +292,7 @@ function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value
  D.forEach(p=>{if(ped[p.n])pedido(p)});
  itens().forEach(([nome,v])=>{const l=v.q>0?`${paraVendedor(nome)}: ${n(v.q)} ${uni(v.u)}`:paraVendedor(nome);if(!v.f.length)sem.push(nome);
   v.f.forEach(f=>{const g=APP.includes(f)?app:por;(g[f]=g[f]||[]).push(l);(porI[f]=porI[f]||[]).push([nome,v.q||'',v.u])});
-  const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7).sort((a,b)=>a[2]-b[2])[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${rs(rec[2])} na ${lim(rec[1])} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
+  const p=D.find(x=>x.n===nome),rec=p?p.q.filter(x=>x[0]>=ha7&&!(x[4]&&x[4].suf)).sort((a,b)=>a[2]-b[2])[0]:null;if(rec)ja.push(`${paraVendedor(nome)}: ${rs(rec[2])} na ${lim(rec[1])} (${dm(rec[0])}, cotado pela ${PAD[rec[3]]||rec[3]})`)});
  if(!itens().length){out.append(el('div','Marque "cotar" em pelo menos um produto.','card'));}
  const aviso=(t,l)=>{const c=el('div',null,'card');c.append(el('h2',t));l.forEach(x=>c.append(el('div',x)));out.append(c)};
  if(ja.length)aviso('Já cotado nos últimos 7 dias (talvez não precise cotar de novo)',ja);
@@ -303,6 +324,8 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
   if(s==='E'){if(d>=dia(-7))p.e.push([d,q,un,f,pad]);return}p.c.push([d,f,q,un,pr||null,pad])});
  r.contagens.forEach(([d,quem,nome,t,un,sem,pd])=>prod(nome).k.push([d,t,un,quem,sem,pd||'']));
  (r.cotacoes||[]).forEach(([d,nome,f,pr,pd])=>prod(nome).q.push([d,f,pr,pd]));
+ // preços que os vendedores mandaram (encarte e WhatsApp), só de produtos do cadastro
+ (r.zap||[]).forEach(x=>{const c=cad.get(x[4]);if(c)prod(x[4]).q.push(doZap(x,c[1]||'UN'))});
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
  // todo produto do cadastro aparece, mesmo sem compra ou contagem
  cad.forEach((x,n)=>prod(n));
@@ -319,8 +342,10 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  $('sub').textContent=`Notas das duas padarias carregadas até ${ult?dm(ult):'—'}. Contagens enviadas pelo celular.`}
 const API=window.API_URL;let SENHA='';
 async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify(c),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
+// compras + respostas dos vendedores (se as respostas falharem, a tela abre sem elas)
+async function dados(){const [b,c]=await Promise.all([api({acao:'compras',senha:SENHA}),api({acao:'comparar',senha:SENHA}).catch(()=>null)]);b.zap=c&&c.respostas;return b}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
- try{montar(await api({acao:'compras',senha:SENHA}));try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}
+ try{montar(await dados());try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}
   $('login').hidden=true;$('tela').hidden=false;$('rodape').hidden=false;$('st').textContent='';
   cats();forns();desenha();conta()}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}
