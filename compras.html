@@ -62,6 +62,7 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 .ctt{margin:0 0 8px}.ctt summary{cursor:pointer;font-weight:700}#contatos>div{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;padding:6px 0;border-bottom:1px solid #ddd}
 .barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
 .emb{display:block;font-size:13px;font-weight:600}.conta{display:block;font-size:12px;font-style:italic;color:var(--mu)}.rol td.co span.ja .emb,.rol td.co span.ja .conta{flex-basis:100%}
+.rol td form.aj input,.rol td form.aj input[type=number],.rol td form.aj select{width:100%;max-width:170px;font-size:13px;padding:3px 4px}
 </style></head><body><main>
 <nav class="barra" aria-label="Páginas"><a href="inicio.html">Início</a><a href="index.html#admin">Pedir contagem</a><a href="contagens.html">Gerenciar contagens</a><a href="compras.html" aria-current="page">Preços e cotações</a><a href="comparar.html">Acompanhar pedidos</a><a href="ofertas.html">Encartes e ofertas</a></nav><h1>Preços e cotações</h1><div class="mu" id="sub"></div>
 <div id="login" class="card"><input id="senha" type="password" placeholder="Senha (planilha, aba Config)" aria-label="Senha"> <button class="p" id="entrar">Entrar</button></div>
@@ -171,6 +172,11 @@ function corrigir(p,td,bt,tr){bt.hidden=true;const f=el('form',null,'aj');
  const num_=(rot,v)=>{const i=campo(rot,el('input'));i.type='number';i.step='any';i.min=0;i.value=v||'';return i};
  const fd=num_(p.mu==='KG'?'Quantos kg vem no fardo/saco/caixa':'Quantas unidades vem no fardo/caixa',p.fd);
  const wk=num_(p.mu==='KG'?'Kg de cada pacote':'Kg de cada unidade',p.wk);
+ // em cinza, o que o sistema leu das notas; em branco continua valendo essa leitura
+ const lidos=p.c.filter(x=>x[1]).map(x=>[x[0],...embL(p,x)]).sort((a,b)=>a[0]<b[0]?1:-1),ks=[...new Set(lidos.map(x=>x[2]).filter(k=>k>1))],t=tamNome(p.n);
+ if(lidos.length&&!p.eb){eb.options[0].textContent=`${pal(lidos[0][1])[0]} (lido da nota)`;const cor=()=>eb.style.color=eb.value?'':'var(--mu)';eb.onchange=cor;cor()}
+ fd.placeholder=!lidos.length?'sem compra no histórico':ks.length>1?'varia: '+ks.map(n).join(' ou '):ks.length?n(ks[0]):'a nota não diz';
+ wk.placeholder=p.mu==='KG'?'':t&&t.m==='kg'?n(t.v):t?'líquido':'a nota não diz';
  const ok=el('button','Salvar','p'),nao=el('button','Cancelar');nao.type='button';nao.onclick=()=>{f.remove();bt.hidden=false};f.append(ok,nao);td.append(f);nome.focus();
  const renomeia=(de,para)=>{if(de===para)return;if(ped[de]){ped[para]=ped[de];delete ped[de];salva()}ORIG[para]=de;p.n=para};
  f.onsubmit=e=>{e.preventDefault();const antes={n:p.n,eb:p.eb,fd:p.fd,wk:p.wk},orig={...ORIG};
@@ -207,8 +213,8 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  const mais=el('select');mais.setAttribute('aria-label','Outro fornecedor para '+p.n);mais.append(el('option','+ outro'));doGrupo(p).filter(f=>!nomes.includes(f)).forEach(f=>mais.append(opc(f)));
  mais.onchange=()=>{const f=mais.value,s=sel();if(!s.f.includes(f)){s.man=true;s.f.push(f);const c=chip(f,0);c.firstChild.checked=true;w.insertBefore(c,mais)}mais.selectedIndex=0;salva()};w.append(mais);
  tr.append(ci,w);return tr}
-const CATS=[['Matéria-prima',['MP','CARNE']],['Embalagem',['EMB']],['Bebidas',['REF','CERV','ENERG','ISOT','SUCO','ÁGUA','BEB']],['Frios e fatiados',['FRIOS','QUEIJO','MARGARINA','MANTEIGA','REQUEIJÃO','LEITE','BEB LAC','IOGURTE']],['Doces e biscoitos',['DOCE','BISC']],['Mercearia',['MERC']],['Uso interno',['USO']],['Cafeteria',[]]];
-const cat=p=>{if(p.dp==='K')return 'Cafeteria';if(p.dp==='F')return 'Frios e fatiados';const t=p.n.split(',')[0].trim().toUpperCase(),c=CATS.find(x=>x[1].includes(t));return c?c[0]:'Outros'};
+const CATS=[['Matéria-prima',['MP','CARNE']],['Embalagem',['EMB']],['Bebidas',['REF','CERV','ENERG','ISOT','SUCO','ÁGUA','BEB']],['Vinhos',[]],['Frios e fatiados',['FRIOS','QUEIJO','MARGARINA','MANTEIGA','REQUEIJÃO','LEITE','BEB LAC','IOGURTE']],['Doces e biscoitos',['DOCE','BISC']],['Mercearia',['MERC']],['Uso interno',['USO']],['Cafeteria',[]]];
+const cat=p=>{if(p.dp==='K')return 'Cafeteria';if(p.dp==='F')return 'Frios e fatiados';if(/^BEB, .*(Vinho|Espumante)/i.test(p.n))return 'Vinhos';const t=p.n.split(',')[0].trim().toUpperCase(),c=CATS.find(x=>x[1].includes(t));return c?c[0]:'Outros'};
 let marc=new Set;try{marc=new Set((JSON.parse(localStorage.getItem('aval-cat'))||[]).map(c=>c==='Frios e laticínios'?'Frios e fatiados':c))}catch(e){}
 function cats(){const box=$('cats');box.textContent='';[...CATS.map(x=>x[0]),'Outros'].forEach(c=>{const b=el('button',c,marc.has(c)?'on':'');b.type='button';b.setAttribute('aria-pressed',marc.has(c));
  b.onclick=()=>{marc.has(c)?marc.delete(c):marc.add(c);try{localStorage.setItem('aval-cat',JSON.stringify([...marc]))}catch(e){}cats();forns();desenha()};box.append(b)})}
