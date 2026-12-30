@@ -27,7 +27,7 @@ td.q{white-space:nowrap;font-weight:700}td input{width:90px;padding:3px 6px}.min
 <script src="config.js"></script>
 <script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-const API=window.API_URL;let SENHA='',D=null,loja='',vista='envios';const abertos=new Set;
+const API=window.API_URL;let SENHA='',D=null,loja=(()=>{try{return localStorage.getItem('aval-pad')||''}catch(e){return ''}})(),vista='envios';const abertos=new Set;
 const PAD={C:'Cristóvão Colombo',S:'Soberana'},n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:3}),uni=u=>String(u).toLowerCase();
 const quando=ms=>new Date(ms).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const gr=g=>g&&g!=='tudo'?g.replace(/\|/g,' + ').replace(/-/g,' '):'tudo';
@@ -58,7 +58,7 @@ function porProduto(box,w){const ult=new Map;[...D.envios].reverse().filter(daLo
  const L=[...ult.values()].filter(([e,t])=>!w||norm(t[1]).includes(w)||norm(e.quem).includes(w)).sort((a,b)=>a[1][1].localeCompare(b[1][1]));
  if(!L.length)return box.append(el('p','Nada contado ainda.','mu'));const c=el('div',null,'card');
  c.append(tabela(['Produto','Última contagem','Padaria','Quem e quando'],L.map(([e,t])=>[lim(t[1]),quantidade(e,t),PAD[e.padaria]||'—',`${e.quem} · ${quando(e.em)}`])));box.append(c)}
-function desenha(){const l=$('lojas');l.textContent='';[['','As duas padarias'],['C',PAD.C],['S',PAD.S]].forEach(([v,r])=>l.append(botao(r,()=>{loja=v;desenha()},loja===v?'on':'')));
+function desenha(){const l=$('lojas');l.textContent='';[['','As duas padarias'],['C',PAD.C],['S',PAD.S]].forEach(([v,r])=>l.append(botao(r,()=>{loja=v;try{localStorage.setItem('aval-pad',v)}catch(e){}desenha()},loja===v?'on':'')));
  const res=$('resumo');res.textContent='';const sem=Date.now()-7*864e5;
  (loja?[loja]:['C','S']).forEach(p=>{const E=D.envios.filter(e=>e.padaria===p),c=el('div',null,'card'),prods=new Set(E.filter(e=>e.em>sem).flatMap(e=>totaisDe(e.id).map(t=>t[1])));
   c.append(el('div',PAD[p],'mu'),el('b',`${prods.size} de ${D.produtos} produtos`),el('div','contados nos últimos 7 dias','mu'),el('div',E.length?`Última: ${E[0].quem}, ${quando(E[0].em)}`:'Nenhuma contagem ainda','mu'));res.append(c)});

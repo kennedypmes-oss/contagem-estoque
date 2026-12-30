@@ -206,7 +206,7 @@ let tl;$('limpar').onclick=async()=>{const bt=$('limpar'),rot='Excluir comparaç
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';$('entrar').disabled=true;
  try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}
  catch(e){$('st').textContent=e.message==='Failed to fetch'?'Sem internet. Tente de novo.':e.message}$('entrar').disabled=false}
-$('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};$('pad').onchange=desenha;
+$('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};$('pad').onchange=()=>{try{localStorage.setItem('aval-pad',$('pad').value)}catch(e){}desenha()};try{const v=localStorage.getItem('aval-pad');if(v!=null)$('pad').value=v}catch(e){}
 $('atualizar').onclick=async()=>{$('st').textContent='Atualizando…';try{await carregar();$('st').textContent='Atualizado.'}catch(e){$('st').textContent=e.message}};
 try{$('senha').value=JSON.parse(localStorage.getItem('senha'))||''}catch(e){}if($('senha').value)entrar();
 </script></body></html>
