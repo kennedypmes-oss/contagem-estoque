@@ -52,12 +52,15 @@ td.for{min-width:140px;padding-left:4px}td.for label{display:inline-block;margin
 @media(max-width:600px){.rol table{font-size:13px}.rol td.nm,.rol th.nm{min-width:104px;max-width:116px;font-size:12.5px}.rol td.nm select{font-size:11px;padding:2px;max-width:104px}.rol thead th{font-size:12px}}
 @page{size:A4 landscape;margin:10mm 9mm 12mm;@bottom-right{content:"Pagina " counter(page) " de " counter(pages);font-size:8pt}}
 @media print{body{background:#fff}body>*{display:none!important}body>#folha{display:block!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#folha table{width:calc(100% - 3px);margin-left:1px;table-layout:fixed;border-collapse:collapse;font:14px Arial,Helvetica,sans-serif;white-space:normal}
-#folha thead{display:table-header-group}#folha tr{break-inside:avoid}#folha tbody tr{height:25px}
-#folha th,#folha td{position:static;border:1px solid #666;padding:1px 5px;background:#fff;color:#000;text-align:left;overflow:hidden}
-#folha th{background:#d9d9d9;text-align:center;font-size:11.5px}#folha th.dt{font-size:14px}#folha tbody tr:nth-child(even) td{background:#eee}
-#folha th.tit{border:0;background:none;text-align:left;font-size:12px;font-weight:400;padding:0 0 6px}#folha th.tit b{font-size:16px;margin-right:14px}
-#folha .g{border-left:2.5px solid #000}#folha td.min{text-align:center;font-weight:700}#folha small{font-size:10px}#folha .nome{margin-left:24px}}
+#folha table{width:calc(100% - 3px);margin-left:1px;table-layout:fixed;border-collapse:collapse;font:12px Arial,Helvetica,sans-serif;white-space:normal}
+#folha thead{display:table-header-group}#folha tr{break-inside:avoid}#folha tbody tr{height:29px}
+#folha th,#folha td{position:static;border:1px solid #777;padding:1px 3px;background:#fff;color:#000;text-align:left;overflow:hidden;vertical-align:middle}
+#folha th{background:#d9d9d9;text-align:center;font-size:11px}#folha th.lv{background:#efefef;font-weight:400}#folha th.s{background:#c4c4c4}
+#folha tbody tr:nth-child(even) td{background:#e9e9e9}#folha tbody td.s{background:#e4e4e4}#folha tbody tr:nth-child(even) td.s{background:#d3d3d3}
+#folha th.tit{border:0;background:none;text-align:left;font-size:11.5px;font-weight:400;padding:0 0 5px}#folha th.tit b{font-size:15px;margin-right:14px}
+#folha .g{border-left:2.5px solid #000}#folha td.n{line-height:1.1}#folha td.m{text-align:center;font-weight:700}#folha td.e{text-align:center;line-height:1.05}#folha .d{display:block;font-size:8.5px}
+#folha td.cz,#folha td.cp{color:#969696;font-style:italic;line-height:1.15}#folha td.cz{font-size:9.5px;letter-spacing:-.15px;white-space:nowrap}#folha .cz b{font-size:11px;font-weight:400}#folha td.cp{font-size:11px;text-align:center}
+#folha small{font-size:9px}#folha .nome{margin-left:24px}}
 .jeito{margin:4px 0 8px;font-size:.92em;opacity:.85}
 .ctt{margin:0 0 8px}.ctt summary{cursor:pointer;font-weight:700}#contatos>div{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;padding:6px 0;border-bottom:1px solid #ddd}
 .barra{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.barra a{display:inline-block;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;font-size:14px;line-height:1.3;text-decoration:none;color:inherit;background:var(--card);margin:0}.barra a[aria-current]{background:var(--tx);color:var(--bg);border-color:var(--tx)}@media print{.barra{display:none}}
@@ -152,7 +155,8 @@ function valorCot(p,x){if(x[4])return x[2];const t=p.mu!=='KG'&&PESO.test(p.n)?t
 function medidaCot(p,x){if(x[4])return x[4].falta?null:x[4].m;if(p.mu==='KG')return'kg';if(!PESO.test(p.n))return'un';const t=tamNome(p.n);return t?t.m:null}
 const textoCot=(p,x)=>rs(valorCot(p,x))+(medidaCot(p,x)?'/'+medidaCot(p,x):x[4]?' '+x[4].suf:' a un')
 const condicao=o=>/m[ií]nim|validade|v[aá]lid[oa]|at[eé] \d|at[eé] o dia|enquanto durar|vence/i.test(o||'');
-function cotacao(p){const td=el('td',null,'co g'),ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
+// cotações dos últimos 7 dias: o que vai em destaque (usado na tela e na folha)
+function cotacoes7(p){const ha7=(()=>{const d=new Date();d.setDate(d.getDate()-7);return isoD(d)})();
  const todas=[...p.q].reverse().sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0),vistos=new Set,chave=x=>nomeF(x[1])+x[3]+(x[4]&&x[4].marca||''),comp=x=>!!medidaCot(p,x);
  // os que dão para comparar vêm antes, do mais barato ao mais caro
  const rec=todas.filter(x=>x[0]>=ha7&&!vistos.has(chave(x))&&vistos.add(chave(x))).sort((a,b)=>comp(b)-comp(a)||valorCot(p,a)-valorCot(p,b));
@@ -160,6 +164,8 @@ function cotacao(p){const td=el('td',null,'co g'),ha7=(()=>{const d=new Date();d
  const vezes=new Map(p.s.map(([f,v])=>[nomeF(f),v])),mx=Math.max(0,...rec.map(x=>vezes.get(nomeF(x[1]))||0)),barato=rec[0]&&comp(rec[0])?rec[0]:null,sempre=mx?rec.find(x=>vezes.get(nomeF(x[1]))===mx):null;
  const top=[...new Set([barato,sempre].filter(Boolean))];if(!top.length&&rec.length)top.push(rec[0]);
  const preco=x=>x[4]?partes(x[4].nota,x[4].rotulo,x[4].v,x[4].m,x[4].falta):partes(x[2],medidaCot(p,x)==='kg'&&Math.abs(valorCot(p,x)-x[2])<.005?'kg':'unidade',medidaCot(p,x)?valorCot(p,x):null,medidaCot(p,x),'');
+ return{todas,rec,top,barato,preco}}
+function cotacao(p){const td=el('td',null,'co g'),{todas,rec,top,barato,preco}=cotacoes7(p);
  const excluir=x=>{const [d,f,pr,pd,z]=x,ex=el('button','✕');ex.type='button';ex.setAttribute('aria-label',`Excluir cotação ${f} ${rs(pr)}`);
   let t;ex.onclick=async ev=>{ev.stopPropagation();if(!t){ex.textContent='Excluir?';t=setTimeout(()=>{t=0;ex.textContent='✕'},5000);return}
    clearTimeout(t);const corpo=z?{acao:'apagarresposta',senha:SENHA,id:z.id}:{acao:'descotar',senha:SENHA,produto:p.n,data:d,fornecedor:f,preco:pr,padaria:pd};
@@ -283,16 +289,30 @@ function desenha(){if(VER_INAT){VIS=[];const box=$('lista');box.textContent='';l
  const qt=el('div',`${L.length} produtos`,'mu');bar.append(md,dm_,im);box.append(bar,qt,rol);
  // busca no topo da coluna: troca so as linhas, para o teclado do celular nao fechar
  hb.oninput=()=>{$('busca').value=hb.value;VIS=filtrar();tb.textContent='';VIS.forEach(p=>tb.append(linha(p)));md.textContent=`Marcar para cotar os ${VIS.length} da tela`;qt.textContent=`${VIS.length} produtos`;rol.scrollTop=0}}
-// folha em papel (plano B): os produtos dos filtros da tela, com o mínimo e três semanas para anotar
+// folha em papel (plano B): os produtos dos filtros da tela, com mínimo, preços, três semanas de histórico e a semana a anotar
 function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const t=el('table'),cg=el('colgroup');
- [33,7,10,10,10,10,10,10].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
+ [17,7.5,11.5,11.6,7.2,6.6,7.2,6.6,7.2,6.6,6,6].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
  const h=t.createTHead(),th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e);return e};
  const grupo=[...CATS.map(x=>x[0]),'Outros'].filter(c=>marc.has(c)).join(', '),forn=$('forn').value;
- th(h.insertRow(),null,'tit',8).append(el('b','Estoque e pedido'+(grupo?' - '+lim(grupo):'')+(forn?' - '+lim(forn):'')),el('span',`Padaria: ${pd?{C:'Cristovao Colombo',S:'Soberana'}[pd]:'as duas'}`),el('span','Nome: ______________________','nome'));
- const h1=h.insertRow(),h2=h.insertRow(),datas=[0,7,14].map(k=>{const d=new Date();d.setDate(d.getDate()+k);return d.toLocaleDateString('pt-BR')});
- th(h1,'Produto','',0,2);th(h1,'Minimo','',0,2);datas.forEach(d=>{th(h1,d,'g dt',2);th(h2,'Estoque','g');th(h2,'Pedido')});
- const tb=t.createTBody();[...VIS].sort((a,b)=>lim(a.n).localeCompare(lim(b.n))).forEach(p=>{const tr=tb.insertRow(),nm=el('td',lim(p.n)+' '),m=minimoDe(p);
-  nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?n(m)+(emEmb(p)?(bebida(p)||leiteCx(p)?' fd':' cx'):''):'','min'));for(let i=0;i<3;i++)tr.append(el('td',null,'g'),el('td'))});
+ th(h.insertRow(),null,'tit',12).append(el('b','Estoque e pedido'+(grupo?' - '+grupo:'')+(forn?' - '+forn:'')),el('span',`Padaria: ${pd?PAD[pd]:'as duas'}`),el('span','Data: ___/___','nome'),el('span','Nome: ______________________','nome'));
+ // semana já contada entra no histórico e a folha passa a ser para a semana seguinte
+ const contada=VIS.some(p=>contado(p,SEM[3][1],SEM[3][2],pd)),sem=contada?SEM.slice(1):SEM.slice(0,3),prox=contada?[dia(7),dia(13)]:[SEM[3][1],SEM[3][2]];
+ const periodo=(a,b)=>`${a.slice(5,7)===b.slice(5,7)?a.slice(8):dm(a)} a ${dm(b)}`;
+ const h1=h.insertRow(),h2=h.insertRow();th(h1,'Produto','',0,2);th(h1,'Mínimo','',0,2);th(h1,'Última compra','g lv',0,2);th(h1,'Cotação 7 dias','lv',0,2);
+ [...sem.map(x=>[x[1],x[2]]),prox].forEach(([a,b],i)=>{const z=i%2?' s':'';th(h1,periodo(a,b),'g'+z,2);th(h2,'Estoque','g'+z);th(h2,i<3?'Compra':'Pedido',(i<3?'lv':'')+z)});
+ const pct=x=>x.replace('pacote','pct');
+ const tb=t.createTBody();[...VIS].sort((a,b)=>ordA(a.n,b.n)).forEach(p=>{const tr=tb.insertRow(),nm=el('td',p.n+' ','n'),m=minimoDe(p);
+  nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?curto(doMinimo(p,m)[0]):'','m'));
+  const u=(pd?[pd]:['C','S']).map(l=>ultimoPago(p,l)).filter(Boolean).sort((a,b)=>a.d<b.d?1:-1)[0],cu=el('td',null,'g cz');
+  if(u){const x=pagoTexto(u);cu.append(el('b',x.valor),` · ${dm(u.d)}`,el('br'),`${pct(curto(x.emb))} · ${forCurto(u.f)}`)}
+  const {rec,top,preco}=cotacoes7(p),cq=el('td',null,'cz');
+  if(rec.length){const x=preco(top[0]);cq.append(el('b',x.valor),' '+forCurto(top[0][1]),el('br'),pct(curto(x.emb)))}
+  tr.append(cu,cq);
+  sem.forEach(([,a,b],i)=>{const z=i%2?' s':'',k=contado(p,a,b,pd),e=el('td',null,'g e'+z);
+   if(k){e.append(curto(k.t||!k.pend?embalado(p,k.t)[0]:k.pend).replace('cerca de ','~'),el('span',k.obs.slice(0,5),'d'))}
+   const es=p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd)),q=es.reduce((s,x)=>s+x[2],0),L=es.map(x=>embL(p,x)),ig=L.length&&L.every(x=>x[0]===L[0][0]&&x[1]===L[0][1])?L[0]:null,[eu,ek]=ig||[p.mu==='KG'?'KG':'UN',1];
+   tr.append(e,el('td',q?curto(conta_(q/ek,pal(eu))):'','cp'+z))});
+  tr.append(el('td',null,'g s'),el('td',null,'s'))});
  box.append(t)}
 // Coca-Cola e Ambev são pedidas pelo aplicativo delas
 const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
