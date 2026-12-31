@@ -11,7 +11,9 @@ function lerEmb(s,novas){const [fs='',tb='',tam='']=String(s||'').split('~');EB=
  tam.split(';').filter(Boolean).forEach(x=>{const [c,v]=x.split('=');EB.t[c]=v});
  (novas||[]).forEach(([p,f,u,k,d])=>{EB.n[hk(p)+f+d]=EB.n[hk(p)+f]=EB.n[hk(p)]=[u.replace(/^CX.*/,'CX').replace(/^(PCT|PC1|PA)$/,'PC').replace(/^UND$/,'UN'),k]})}
 // unidade da nota e quanto vem nela; f e data afinam quando o fornecedor muda a embalagem
-function emb(p,f,d){if(p.eb&&p.fd===1)return[p.eb,1];const h=hk(origem(p.n)),md=d?d.slice(5,7)+d.slice(8):'';return EB.n[h+f+d]||EB.d[h+f+md]||EB.n[h+f]||EB.f[h+f]||(!f&&EB.n[h])||EB.p[h]||[p.mu==='KG'?'KG':'UN',1]}
+// na nota, "L" ou "LT" de produto com tamanho em litro é litro, não lata
+function emb(p,f,d){const r=embNota(p,f,d);return r[0]==='LT'&&!/\blata\b/i.test(p.n)&&/\d\s?(ml|l)\b/i.test(p.n)?['UN',r[1]]:r}
+function embNota(p,f,d){if(p.eb&&p.fd===1)return[p.eb,1];const h=hk(origem(p.n)),md=d?d.slice(5,7)+d.slice(8):'';return EB.n[h+f+d]||EB.d[h+f+md]||EB.n[h+f]||EB.f[h+f]||(!f&&EB.n[h])||EB.p[h]||[p.mu==='KG'?'KG':'UN',1]}
 const noNome=p=>{const m=[...p.n.matchAll(/(\d+(?:,\d+)?)\s?(kg|g|ml|L)\b/gi)].pop();return m?m[1]+' '+m[2]:''};
 const emKg=t=>{const m=String(t).match(/^([\d,]+)\s?(kg|g)$/i);return m?parseFloat(m[1].replace(',','.'))/(m[2].toLowerCase()==='g'?1000:1):0};
 // palavra da embalagem contada: a do nome manda, depois a da última nota

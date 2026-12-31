@@ -79,7 +79,7 @@ button.reat{background:#2e7d32;color:#fff;border-color:#2e7d32}
 <div class="mu leg">Cor do fornecedor, por quantas vezes compramos o produto com ele:<span style="background:#2d5f9e;color:#fff">mais</span><span style="background:#86ade0;color:#000">médio</span><span style="background:#cfe0f5;color:#000">pouco</span><span>nunca (vende o mesmo tipo)</span></div><div id="lista"></div><div id="saida"></div></div></main>
 <div id="folha"></div>
 <footer id="rodape" hidden><button class="p" id="gerar">Montar cotações</button></footer>
-<script src="config.js"></script><script src="preco.js?v=8"></script>
+<script src="config.js"></script><script src="preco.js?v=9"></script>
 <script>
 let D=[],TODOS=[],SUP={},INAT=[],VER_INAT=false;
 // nomes na tela sem acento, cedilha ou simbolos (o cadastro na planilha nao muda)
@@ -92,23 +92,31 @@ const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElem
 const n=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dm=d=>d.slice(8)+'/'+d.slice(5,7),uni=u=>u.toLowerCase();
 let ped={};
 const conta_=(q,w)=>{const i=Math.abs(q-Math.round(q))<.02;return `${i?'':'cerca de '}${i?n(Math.round(q)):q.toLocaleString('pt-BR',{maximumFractionDigits:1})} ${Math.round(q*10)===10?w[0]:w[1]}`};
-// embalagens: o mínimo é sempre em caixas ou fardos; vale a quantidade da última compra (ou a corrigida à mão)
-const emEmb=p=>p.mu!=='KG'&&cat(p)==='Embalagem';
+// mínimo em caixas ou fardos (vale a quantidade da última compra ou a corrigida à mão): embalagens, bebidas, leite de caixinha
+// e o que é comprado em caixa. Margarina fica em potes; frios, em peça; o que é pesado, em kg.
+const marg=p=>/margarina/i.test(p.n),frio=p=>cat(p)==='Frios e fatiados',emPeca=p=>p.mu!=='KG'&&frio(p)&&(p.mu==='PC'||/\bpe[çc]a\b/i.test(p.n));
+const bebida=p=>['Bebidas','Vinhos'].includes(cat(p)),leiteCx=p=>/^LEITE,|^MP, Leite Damare caix/i.test(p.n)&&!/garrafa|saquinho/i.test(p.n);
+const soUn=p=>emPeca(p)?['peça','peças','a']:marg(p)&&p.mu!=='KG'?pal('PT'):null;
+// p.mc: mínimo já gravado em caixas; produto sem mínimo passa a ser em caixas se a nota diz quantos vêm
+const emEmb=p=>{if(p.mu==='KG'||marg(p))return false;if(p.mc||leiteCx(p))return true;if(frio(p))return false;if(bebida(p)||cat(p)==='Embalagem')return true;
+ if(p.min.C!=null||p.min.S!=null)return false;const c=caixaDe(p);return !!c&&c[1]>1};
 function caixaDe(p){if(p.eb&&p.fd)return[p.eb,p.fd];
  for(const x of p.c.filter(x=>x[6]!=='K').sort((a,b)=>a[0]<b[0]?1:-1)){const [u,k]=embL(p,x);
   // nota em pacote, com a caixa cadastrada valendo vários pacotes: conta a caixa
   if(k>1&&Number.isInteger(k)&&!['KG','LT','ML'].includes(u))return ['PC','PT'].includes(u)&&p.fd>k&&p.fd%k===0?['CX',p.fd]:[u,k]}
  return p.fd?['CX',p.fd]:null}
-const palCx=u=>pal(['UN','PC','PT'].includes(u)?'CX':u==='FDO'?'FD':u);
+const palCx=(p,u)=>pal(bebida(p)||leiteCx(p)?'FD':['UN','PC','PT'].includes(u)?'CX':u==='FDO'?'FD':u);
 // estoque na embalagem e, embaixo, o peso (ou as unidades)
-function embalado(p,q){if(emEmb(p)){const c=caixaDe(p);if(c&&c[1]>1&&q)return[conta_(q/c[1],palCx(c[0])),n(q)+' un']}
+function embalado(p,q){const so=soUn(p);if(so&&q)return[conta_(q,so),''];
+ if(emEmb(p)){const c=caixaDe(p);if(c&&c[1]>1&&q)return[conta_(q/c[1],palCx(p,c[0])),n(q)+' un']}
  const [u,k]=emb(p);
  if(p.mu==='KG'){const tam=p.fd>1?p.fd:(k>1?k:(u!=='KG'&&u!=='UN'?k:(p.eb?p.wk||1:0))),w=p.eb?pal(p.eb):p.fd>1?(k===p.fd?pal(u):pal('FD')):pal(u);return tam&&q?[conta_(q/tam,w),n(q)+' kg']:[n(q)+' kg','']}
  if(p.fd>1&&q){const w=p.eb?pal(p.eb):k===p.fd&&u!=='UN'?pal(u):pal('FD');return [conta_(q/p.fd,w),n(q)+' un']}
  const w=palavraDe(p),kg=p.wk||emKg(noNome(p))||emKg(EB.t[hk(origem(p.n))+emb(p)[0]]||'');
  return [conta_(q,w),kg&&q?n(Math.round(q*kg*10)/10)+' kg':'']}
 // no mínimo: sem quantidade cadastrada, vale a da nota, desde que todas digam a mesma
-function doMinimo(p,q){if(emEmb(p)){const c=caixaDe(p);if(c&&c[1]===1)return[conta_(q,p.eb?pal(p.eb):palavraDe(p)),''];return[conta_(q,palCx(c?c[0]:'CX')),c?n(q*c[1])+' un':'sem dados de quantidade']}
+function doMinimo(p,q){const so=soUn(p);if(so)return[conta_(q,so),''];
+ if(emEmb(p)){const c=caixaDe(p);if(c&&c[1]===1)return[conta_(q,p.eb?pal(p.eb):palavraDe(p)),''];return[conta_(q,palCx(p,c?c[0]:'CX')),c?n(q*c[1])+' un':'sem dados de quantidade']}
  if(p.mu!=='KG'&&!p.fd&&p.eb!=='UN'&&q){const peso=emKg(noNome(p)),L=p.c.filter(x=>x[6]!=='K').map(x=>embL(p,x)).filter(([u,k])=>k>1&&Number.isInteger(k)&&k!==peso&&!['KG','LT','ML','BD','SC','BG'].includes(u)),ks=new Set(L.map(e=>e[1]));
   if(ks.size===1){const [u,k]=L[0];return [conta_(q/k,pal(p.eb||(u==='UN'?'FD':u))),n(q)+' un']}}
  return embalado(p,q)}
@@ -219,8 +227,8 @@ function linha(p){const tr=el('tr');const u=(p.c[0]&&p.c[0][3])||(p.k[0]&&p.k[0]
  nm.append(el('div'),vd);const aj=el('button','corrigir','mini');aj.type='button';aj.setAttribute('aria-label','Corrigir nome e embalagem de '+p.n);aj.onclick=()=>corrigir(p,nm,aj,tr);nm.append(aj);const off=el('button','Inativar','inat');off.type='button';off.setAttribute('aria-label','Inativar '+p.n);off.onclick=()=>inativar(p,true);nm.append(off);p.e.filter(x=>!$('pad').value||x[4]===$('pad').value).forEach(([d,q])=>nm.append(el('div',`a entregar: ${n(q)} ${uni(u)}`,'mu')));const pd=$('pad').value,mi=el('input');mi.type='number';mi.min=0;mi.inputMode='decimal';mi.value=p.min[pd]!=null?p.min[pd]:'';mi.placeholder='—';mi.setAttribute('aria-label','Estoque mínimo de '+p.n);if(emEmb(p))mi.title='em caixas ou fardos';
  // grava logo depois de digitar (sem precisar de Enter) e mostra o fardo na hora
  const cx=el('div'),mostra=v=>{cx.textContent='';if(v>0){const [m,sub]=doMinimo(p,v);cx.append(el('div',curto(m),'mu'),el('div',curto(sub),'mu'))}};let espera;
- const grava=()=>{clearTimeout(espera);const v=mi.value===''?null:Math.max(0,+mi.value||0),antes=p.min[pd];if(v===(antes??null))return;p.min[pd]=v;$('st').textContent='Salvando o mínimo…';
-  salvar({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd}).then(()=>$('st').textContent=`Mínimo de ${p.n} salvo na planilha.`,
+ const grava=()=>{clearTimeout(espera);const v=mi.value===''?null:Math.max(0,+mi.value||0),antes=p.min[pd];if(v===(antes??null))return;const caixa=emEmb(p)?1:0;if(caixa)p.mc=1;p.min[pd]=v;$('st').textContent='Salvando o mínimo…';
+  salvar({acao:'minimo',senha:SENHA,produto:p.n,valor:v,padaria:pd,caixa}).then(()=>$('st').textContent=`Mínimo de ${p.n} salvo na planilha.`,
    e=>{p.min[pd]=antes;redesenhar();$('st').textContent=`Não salvou o mínimo de ${p.n}: ${e.message}`})};
  mi.oninput=()=>{mostra(+mi.value);clearTimeout(espera);espera=setTimeout(grava,900)};
  // a linha só é refeita quando o foco já saiu dela, para não perder o toque seguinte
@@ -284,7 +292,7 @@ function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const
  const h1=h.insertRow(),h2=h.insertRow(),datas=[0,7,14].map(k=>{const d=new Date();d.setDate(d.getDate()+k);return d.toLocaleDateString('pt-BR')});
  th(h1,'Produto','',0,2);th(h1,'Minimo','',0,2);datas.forEach(d=>{th(h1,d,'g dt',2);th(h2,'Estoque','g');th(h2,'Pedido')});
  const tb=t.createTBody();[...VIS].sort((a,b)=>lim(a.n).localeCompare(lim(b.n))).forEach(p=>{const tr=tb.insertRow(),nm=el('td',lim(p.n)+' '),m=minimoDe(p);
-  nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?n(m)+(emEmb(p)?' cx':''):'','min'));for(let i=0;i<3;i++)tr.append(el('td',null,'g'),el('td'))});
+  nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?n(m)+(emEmb(p)?(bebida(p)||leiteCx(p)?' fd':' cx'):''):'','min'));for(let i=0;i<3;i++)tr.append(el('td',null,'g'),el('td'))});
  box.append(t)}
 // Coca-Cola e Ambev são pedidas pelo aplicativo delas
 const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
@@ -359,7 +367,7 @@ function montar(r){const P=new Map(),prod=n=>{let p=P.get(n);if(!p){p={n,c:[],k:
  const ft={};P.forEach(p=>{const t=tipoDe(p.n),m=ft[t]||(ft[t]={});p.fr.forEach((v,f)=>m[f]=(m[f]||0)+v.size)});
  // todo produto do cadastro aparece, mesmo sem compra ou contagem
  cad.forEach((x,n)=>prod(n));
- D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.dp=c[8]||'';p.off=c[9]||'';p.min={C:c[2]||null,S:c[3]||null}}
+ D=[...P.values()].map(p=>{const c=cad.get(p.n);if(c){p.fd=c[5]||0;p.wk=c[6]||0;p.eb=c[7]||'';p.mu=c[1]||'UN';p.loja=c[4]||'';p.dp=c[8]||'';p.off=c[9]||'';p.mc=c[10]||0;p.min={C:c[2]||null,S:c[3]||null}}
   const s=new Map([...p.fr].map(([f,v])=>[f,v.size]));p.f.forEach(f=>s.has(f)||s.set(f,0));(p.lista||[]).forEach(f=>s.has(f)||s.set(f,0));
   const vend=[...s].filter(x=>x[1]).map(x=>x[0]);
   if(!(vend.length===1&&vend[0]==='Coca-Cola'))Object.entries(ft[tipoDe(p.n)]||{}).sort((a,b)=>b[1]-a[1]).forEach(([f])=>{if(f!=='Coca-Cola'&&!s.has(f)&&[...s.values()].filter(v=>!v).length<4)s.set(f,0)});
