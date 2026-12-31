@@ -269,8 +269,8 @@ function desenha(){if(VER_INAT){VIS=[];const box=$('lista');box.textContent='';l
  const hb=el('input');hb.type='search';hb.placeholder='Buscar';hb.setAttribute('aria-label','Buscar na coluna Produto');hb.value=$('busca').value;th(h1,'','nm',0,2);h1.lastChild.append(hb);th(h1,'Mínimo','',0,2);SEM.forEach(([r,a,b],w)=>{const wa=w%2?'':' wa';th(h1,`${dm(a)}–${dm(b)}`,'g'+wa,2);['Estoque','Compra'].forEach((x,i)=>th(h2,x,(i?'':'g')+wa))});
  th(h1,'Último preço pago','g',2);['Cristóvão','Soberana'].forEach((x,i)=>th(h2,x,i?'':'g'));th(h1,'Cotação 7 dias','g cq',0,2);th(h1,'Pedir','g',0,2);th(h1,'Cotar com','',0,2);
  const tb=t.createTBody();L.forEach(p=>tb.append(linha(p)));rol.append(t);const bar=el('div',null,'fil'),md=el('button',`Marcar para cotar os ${L.length} da tela`),dm_=el('button','Desmarcar todos');md.type=dm_.type='button';
- md.onclick=()=>{VIS.forEach(p=>pedido(p).m=true);salva();desenha()};
- dm_.onclick=()=>{ped={};salva();$('saida').textContent='';desenha()};
+ md.onclick=()=>{VIS.forEach(p=>pedido(p).m=true);salva();redesenhar()};
+ dm_.onclick=()=>{ped={};salva();$('saida').textContent='';redesenhar()};
  const im=el('button','Imprimir folha');im.type='button';im.onclick=()=>{folha();window.print()};
  const qt=el('div',`${L.length} produtos`,'mu');bar.append(md,dm_,im);box.append(bar,qt,rol);
  // busca no topo da coluna: troca so as linhas, para o teclado do celular nao fechar
@@ -340,7 +340,7 @@ function cotar(){const out=$('saida');out.textContent='';const pd=$('pad').value
  cards.forEach(cd=>out.append(cd));
   const bar=el('div',null,'fil'),fe=el('button','← Voltar para a tabela'),li=el('button','Limpar pedido');fe.type=li.type='button';
  const voltar=()=>{out.textContent='';scrollTo({top:0,behavior:'smooth'})};fe.onclick=voltar;
- let t;li.onclick=()=>{if(!t){li.textContent='Apagar todas as quantidades?';t=setTimeout(()=>{t=0;li.textContent='Limpar pedido'},5000);return}clearTimeout(t);ped={};salva();voltar();desenha()};
+ let t;li.onclick=()=>{if(!t){li.textContent='Apagar todas as quantidades?';t=setTimeout(()=>{t=0;li.textContent='Limpar pedido'},5000);return}clearTimeout(t);ped={};salva();voltar();redesenhar()};
  bar.append(fe);if(itens().length)bar.append(li);out.prepend(bar);
  out.scrollIntoView({behavior:'smooth'})}
 const tipoDe=n=>n.split(',')[0].trim();
@@ -376,7 +376,7 @@ const API=window.API_URL;let SENHA='';
 let fila=Promise.resolve(),pend=0;
 function salvar(c){pend++;const r=fila.then(()=>api(c));fila=r.then(()=>{pend--},()=>{pend--});return r}
 addEventListener('beforeunload',e=>{if(pend){e.preventDefault();e.returnValue=''}});
-function redesenhar(){const y=scrollY;desenha();scrollTo(0,y)}
+function redesenhar(){const y=scrollY,r=document.querySelector('.rol'),t=r&&r.scrollTop,l=r&&r.scrollLeft;desenha();const n=document.querySelector('.rol');if(n){n.scrollTop=t;n.scrollLeft=l}scrollTo(0,y)}
 async function api(c){const r=await fetch(API,{method:'POST',body:JSON.stringify(c),signal:AbortSignal.timeout(60000)});const j=await r.json();if(!j.ok)throw new Error(j.erro||'Erro');return j}
 // compras + respostas dos vendedores (se as respostas falharem, a tela abre sem elas)
 async function dados(){await fila;const [b,c]=await Promise.all([api({acao:'compras',senha:SENHA}),api({acao:'comparar',senha:SENHA}).catch(()=>null)]);b.zap=c&&c.respostas;return b}

@@ -42,11 +42,11 @@ function duplo(t,pergunta,f){let h;const b=botao(t,async()=>{if(!h){b.textConten
 // a mudança aparece na hora; a gravação segue em fila e, se falhar, a tela volta ao que está na planilha
 let fila=Promise.resolve(),pend=0;
 addEventListener('beforeunload',e=>{if(pend){e.preventDefault();e.returnValue=''}});
-function agir(corpo,msg,muda){muda();desenha();pend++;$('st').textContent='Salvando…';
- fila=fila.then(()=>api(corpo)).then(()=>{if(!--pend)$('st').textContent=msg},async e=>{pend--;$('st').textContent='Não deu certo: '+e.message+' A tela voltou ao que está gravado.';try{D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);desenha()}catch(x){}})}
+function agir(corpo,msg,muda){muda();redesenha();pend++;$('st').textContent='Salvando…';
+ fila=fila.then(()=>api(corpo)).then(()=>{if(!--pend)$('st').textContent=msg},async e=>{pend--;$('st').textContent='Não deu certo: '+e.message+' A tela voltou ao que está gravado.';try{D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);redesenha()}catch(x){}})}
 function tiraEnvio(id){D.envios=D.envios.filter(e=>e.id!==id);D.totais=D.totais.filter(t=>t[0]!==id);D.lancamentos=D.lancamentos.filter(l=>l[0]!==id)}
 function tiraItem(id,p){D.totais=D.totais.filter(t=>!(t[0]===id&&t[1]===p));D.lancamentos=D.lancamentos.filter(l=>!(l[0]===id&&l[1]===p));if(!D.totais.some(t=>t[0]===id))tiraEnvio(id)}
-async function carregar(){await fila;D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);desenha()}
+async function carregar(){await fila;D=await api({acao:'painel'});D.envios.sort((a,b)=>b.em-a.em);redesenha()}
 const daLoja=x=>!loja||x.padaria===loja;
 const totaisDe=id=>D.totais.filter(t=>t[0]===id);
 const detalhe=(id,p)=>D.lancamentos.filter(l=>l[0]===id&&l[1]===p).map(([,,local,f,por,pc,kg])=>`${local||'?'}: ${[f?por?`${n(f)} x ${n(por)}`:`${n(f)} fardo(s)/caixa(s)`:'',pc?`${n(pc)} pacote(s)/un`:'',kg?`${n(kg)} kg`:''].filter(Boolean).join(' + ')||'zero'}`);
@@ -65,6 +65,7 @@ function porProduto(box,w){const ult=new Map;[...D.envios].reverse().filter(daLo
  const L=[...ult.values()].filter(([e,t])=>!w||norm(t[1]).includes(w)||norm(e.quem).includes(w)).sort((a,b)=>a[1][1].localeCompare(b[1][1]));
  if(!L.length)return box.append(el('p','Nada contado ainda.','mu'));const c=el('div',null,'card');
  c.append(tabela(['Produto','Última contagem','Padaria','Quem e quando'],L.map(([e,t])=>[lim(t[1]),quantidade(e,t),PAD[e.padaria]||'—',`${e.quem} · ${quando(e.em)}`])));box.append(c)}
+function redesenha(){const y=scrollY,r=document.querySelector('.rol'),t=r&&r.scrollTop,l=r&&r.scrollLeft;desenha();const n=document.querySelector('.rol');if(n){n.scrollTop=t;n.scrollLeft=l}scrollTo(0,y)}
 function desenha(){const l=$('lojas');l.textContent='';[['','As duas padarias'],['C',PAD.C],['S',PAD.S]].forEach(([v,r])=>l.append(botao(r,()=>{loja=v;try{localStorage.setItem('aval-pad',v)}catch(e){}desenha()},loja===v?'on':'')));
  const res=$('resumo');res.textContent='';const sem=Date.now()-7*864e5;
  (loja?[loja]:['C','S']).forEach(p=>{const E=D.envios.filter(e=>e.padaria===p),c=el('div',null,'card'),prods=new Set(E.filter(e=>e.em>sem).flatMap(e=>totaisDe(e.id).map(t=>t[1])));

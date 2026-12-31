@@ -56,10 +56,11 @@ const LOJA={C:'Cristóvão',S:'Soberana'};
 let PEND=null,TIMER=0;
 function apaga(keep){const o=PEND;if(!o)return;PEND=null;clearTimeout(TIMER);$('desfazer').hidden=true;
  Promise.all(o.ids.map(id=>keep?fetch(window.API_URL,{method:'POST',keepalive:true,body:JSON.stringify({senha:SENHA,acao:'apagarresposta',id})}):api({acao:'apagarresposta',id})))
- .then(()=>{if(!keep)OF=OF.filter(x=>x!==o)},e=>{$('st').textContent='Não excluiu: '+e.message;o.fora=false;desenha()})}
-function excluir(o){apaga();o.fora=true;PEND=o;$('desfazer').hidden=false;TIMER=setTimeout(apaga,8000);desenha()}
+ .then(()=>{if(!keep)OF=OF.filter(x=>x!==o)},e=>{$('st').textContent='Não excluiu: '+e.message;o.fora=false;redesenha()})}
+function excluir(o){apaga();o.fora=true;PEND=o;$('desfazer').hidden=false;TIMER=setTimeout(apaga,8000);redesenha()}
 function celPago(x){const td=el('td',null,'pg');if(!x){td.append(el('span','sem compra','mu'));return td}const t=pagoTexto(x);
  td.append(el('b',t.valor),el('div',lim(t.emb),'emb'));if(t.conta)td.append(el('div',t.conta,'conta'));if(t.aviso)td.append(el('div',t.aviso,'mu'));td.append(el('div',lim(x.f)+' '+dm(x.d),'mu'));return td}
+function redesenha(){const y=scrollY,r=document.querySelector('.rol'),t=r&&r.scrollTop,l=r&&r.scrollLeft;desenha();const n=document.querySelector('.rol');if(n){n.scrollTop=t;n.scrollLeft=l}scrollTo(0,y)}
 function desenha(){const box=$('lista');box.textContent='';const q=lim($('busca').value).toLowerCase().split(/\s+/).filter(Boolean);
  const l=OF.filter(o=>{const t=lim([o.p,o.marca,o.f].join(' ')).toLowerCase();return !o.fora&&q.every(k=>t.includes(k))}),g=new Map;
  l.forEach(o=>(g.get(o.p)||g.set(o.p,[]).get(o.p)).push(o));
@@ -87,12 +88,12 @@ async function carregar(){apaga();const [r,b]=await Promise.all([api({acao:'comp
  b.compras.forEach(([d,f,nome,q,pr,pad,s])=>{const p=PROD.get(nome);if(p&&s!=='L'&&s!=='E')p.c.push([d,f,q,p.mu,pr||null,pad,s])});
  const FORA=new Set(b.produtos.filter(c=>c[9]).map(c=>c[0]));
  // a mesma oferta lançada duas vezes aparece uma vez (vale a mais nova); excluir apaga as duas
- OF=[];r.respostas.slice().reverse().forEach(x=>{const o=oferta(x,hoje);if(!o||FORA.has(o.p))return;const k=[o.p,o.f,o.marca,o.emb].join('|'),ja=vistos.get(k);if(ja)ja.ids.push(...o.ids);else{vistos.set(k,o);OF.push(o)}});desenha()}
+ OF=[];r.respostas.slice().reverse().forEach(x=>{const o=oferta(x,hoje);if(!o||FORA.has(o.p))return;const k=[o.p,o.f,o.marca,o.emb].join('|'),ja=vistos.get(k);if(ja)ja.ids.push(...o.ids);else{vistos.set(k,o);OF.push(o)}});redesenha()}
 async function entrar(){SENHA=$('senha').value.trim();if(!SENHA)return;$('st').textContent='Carregando…';
  try{await carregar();try{localStorage.setItem('senha',JSON.stringify(SENHA))}catch(e){}$('login').hidden=true;$('tela').hidden=false;$('st').textContent=''}catch(e){$('st').textContent=e.message}}
 $('entrar').onclick=entrar;$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};$('busca').oninput=desenha;
 [['pp','p'],['pf','f']].forEach(([i,m])=>$(i).onclick=()=>{modo=m;$('pp').className=m==='p'?'on':'';$('pf').className=m==='f'?'on':'';desenha()});
-$('volta').onclick=()=>{clearTimeout(TIMER);if(PEND)PEND.fora=false;PEND=null;$('desfazer').hidden=true;desenha()};addEventListener('pagehide',()=>apaga(true));
+$('volta').onclick=()=>{clearTimeout(TIMER);if(PEND)PEND.fora=false;PEND=null;$('desfazer').hidden=true;redesenha()};addEventListener('pagehide',()=>apaga(true));
 $('atualizar').onclick=()=>{$('st').textContent='Carregando…';carregar().then(()=>$('st').textContent='',e=>$('st').textContent=e.message)};
 try{$('senha').value=JSON.parse(localStorage.getItem('senha'))||''}catch(e){}if($('senha').value)entrar();
 </script></body></html>

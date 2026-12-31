@@ -72,11 +72,11 @@ const pagoDe=nome=>{const p=PROD.get(nome);return p?['C','S'].map(pd=>ultimoPago
 async function carregar(){await fila;const [r,b]=await Promise.all([api({acao:'comparar'}),api({acao:'compras'})]);montaCompras(b);
  r.env=r.enviadas.map(([id,data,f,pad,p,q,un])=>({data,f,pad,p,q:+q||0,un}));
  r.res=r.respostas.map(([id,data,f,pad,p,marca,emb,tam,med,fardo,preco,de,prazo,pag,obs,pedir,fechado,ok])=>({id,data,f,pad,p,marca,emb,tam:+tam||0,med,fardo:+fardo||0,preco:+preco,de,prazo,pag,obs,pedir:+pedir||0,fechado,ok:ok||''}));
- D=soSemana(r);NF=b.compras;NFD=D;desenha()}
+ D=soSemana(r);NF=b.compras;NFD=D;redesenha()}
 // gravações em ordem, sem esperar a planilha para mostrar a mudança
 function gravar(corpo,msg){$('st').textContent='Salvando…';pend++;fila=fila.then(()=>api(corpo)).then(()=>{if(!--pend)$('st').textContent=msg},async e=>{pend--;$('st').textContent='Não deu certo: '+e.message;try{const r=fila;fila=Promise.resolve();await carregar();fila=r}catch(x){}})}
 const marcado=x=>x.pedir>0&&!x.fechado,noPedido=x=>marcado(x)&&!!x.ok;
-function redesenha(){const r=document.querySelector('.rol'),t=r&&r.scrollTop,l=r&&r.scrollLeft;desenha();const n=document.querySelector('.rol');if(n){n.scrollTop=t;n.scrollLeft=l}}
+function redesenha(){const y=scrollY,r=document.querySelector('.rol'),t=r&&r.scrollTop,l=r&&r.scrollLeft;desenha();const n=document.querySelector('.rol');if(n){n.scrollTop=t;n.scrollLeft=l}scrollTo(0,y)}
 function escolher(x,sim){x.pedir=sim?QT[x.id]||1:0;if(!sim)x.ok='';redesenha();gravar({acao:'escolher',id:x.id,pedir:x.pedir},'Escolha salva.')}
 function confirmarItem(x,sim){x.ok=sim?'s':'';redesenha();gravar({acao:'okitem',id:x.id,ok:sim?1:0},sim?'No pedido.':'Voltou para a tabela.')}
 // excluir em dois toques
