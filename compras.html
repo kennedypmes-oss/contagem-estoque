@@ -291,7 +291,7 @@ function desenha(){if(VER_INAT){VIS=[];const box=$('lista');box.textContent='';l
  hb.oninput=()=>{$('busca').value=hb.value;VIS=filtrar();tb.textContent='';VIS.forEach(p=>tb.append(linha(p)));md.textContent=`Marcar para cotar os ${VIS.length} da tela`;qt.textContent=`${VIS.length} produtos`;rol.scrollTop=0}}
 // folha em papel (plano B): os produtos dos filtros da tela, com mínimo, preços, três semanas de histórico e a semana a anotar
 function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const t=el('table'),cg=el('colgroup');
- [16,7,13.5,13.5,6.8,6.2,6.8,6.2,6.8,6.2,6,6].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
+ [16,7,13.5,13.5,6,6,6.8,6.2,6.8,6.2,6.8,6.2].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
  const h=t.createTHead(),th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e);return e};
  const grupo=[...CATS.map(x=>x[0]),'Outros'].filter(c=>marc.has(c)).join(', '),forn=$('forn').value;
  th(h.insertRow(),null,'tit',12).append(el('b','Estoque e pedido'+(grupo?' - '+grupo:'')+(forn?' - '+forn:'')),el('span',`Padaria: ${pd?PAD[pd]:'as duas'}`),el('span','Data: ___/___','nome'),el('span','Nome: ______________________','nome'));
@@ -299,7 +299,7 @@ function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const
  const contada=VIS.some(p=>contado(p,SEM[3][1],SEM[3][2],pd)),sem=contada?SEM.slice(1):SEM.slice(0,3),prox=contada?[dia(7),dia(13)]:[SEM[3][1],SEM[3][2]];
  const periodo=(a,b)=>`${a.slice(5,7)===b.slice(5,7)?a.slice(8):dm(a)} a ${dm(b)}`;
  const h1=h.insertRow(),h2=h.insertRow();th(h1,'Produto','',0,2);th(h1,'Mínimo','',0,2);th(h1,'Última compra','g lv',0,2);th(h1,'Cotação 7 dias','lv',0,2);
- [...sem.map(x=>[x[1],x[2]]),prox].forEach(([a,b],i)=>{const z=i%2?' s':'';th(h1,periodo(a,b),'g'+z,2);th(h2,'Estoque','g'+z);th(h2,i<3?'Compra':'Pedido',(i<3?'lv':'')+z)});
+ [prox,...sem.map(x=>[x[1],x[2]]).reverse()].forEach(([a,b],i)=>{const z=i%2?' s':'';th(h1,periodo(a,b),'g'+z,2);th(h2,'Estoque','g'+z);th(h2,i?'Compra':'Pedido',(i?'lv':'')+z)});
  const pct=x=>x.replace('pacote','pct');
  const tb=t.createTBody();[...VIS].sort((a,b)=>ordA(a.n,b.n)).forEach(p=>{const tr=tb.insertRow(),nm=el('td',p.n+' ','n'),m=minimoDe(p);
   nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?curto(doMinimo(p,m)[0]):'','m'));
@@ -307,12 +307,12 @@ function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const
   if(u){const x=pagoTexto(u);cu.append(el('b',x.valor),x.conta?' · '+x.conta:'',el('br'),`${pct(curto(x.emb))} · ${forCurto(u.f)} · ${dm(u.d)}`)}
   const {rec,top,preco}=cotacoes7(p),cq=el('td',null,'cz');
   if(rec.length){const x=preco(top[0]);cq.append(el('b',x.valor),x.conta?' · '+x.conta:'',el('br'),`${pct(curto(x.emb))} · ${forCurto(top[0][1])}`)}
-  tr.append(cu,cq);
-  sem.forEach(([,a,b],i)=>{const z=i%2?' s':'',k=contado(p,a,b,pd),e=el('td',null,'g e'+z);
+  // primeiro a semana a anotar (no meio da folha), depois o histórico do mais recente ao mais antigo
+  tr.append(cu,cq,el('td',null,'g'),el('td'));
+  [...sem].reverse().forEach(([,a,b],i)=>{const z=i%2?'':' s',k=contado(p,a,b,pd),e=el('td',null,'g e'+z);
    if(k){e.append(curto(k.t||!k.pend?embalado(p,k.t)[0]:k.pend).replace('cerca de ','~'),el('span',k.obs.slice(0,5),'d'))}
    const es=p.c.filter(x=>x[0]>=a&&x[0]<=b&&(!pd||x[5]===pd)),q=es.reduce((s,x)=>s+x[2],0),L=es.map(x=>embL(p,x)),ig=L.length&&L.every(x=>x[0]===L[0][0]&&x[1]===L[0][1])?L[0]:null,[eu,ek]=ig||[p.mu==='KG'?'KG':'UN',1];
-   tr.append(e,el('td',q?curto(conta_(q/ek,pal(eu))):'','cp'+z))});
-  tr.append(el('td',null,'g s'),el('td',null,'s'))});
+   tr.append(e,el('td',q?curto(conta_(q/ek,pal(eu))):'','cp'+z))})});
  box.append(t)}
 // Coca-Cola e Ambev são pedidas pelo aplicativo delas
 const APP=['Coca-Cola','Ambev'],LOJA={C:'Padaria Bio Pão (Cristóvão Colombo)',S:'Soberana Padaria e Confeitaria','':'Padaria Bio Pão (Cristóvão Colombo) e Soberana'};
