@@ -291,7 +291,7 @@ function desenha(){if(VER_INAT){VIS=[];const box=$('lista');box.textContent='';l
  hb.oninput=()=>{$('busca').value=hb.value;VIS=filtrar();tb.textContent='';VIS.forEach(p=>tb.append(linha(p)));md.textContent=`Marcar para cotar os ${VIS.length} da tela`;qt.textContent=`${VIS.length} produtos`;rol.scrollTop=0}}
 // folha em papel (plano B): os produtos dos filtros da tela, com mínimo, preços, três semanas de histórico e a semana a anotar
 function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const t=el('table'),cg=el('colgroup');
- [17,7.5,11.5,11.6,7.2,6.6,7.2,6.6,7.2,6.6,6,6].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
+ [16,7,13.5,13.5,6.8,6.2,6.8,6.2,6.8,6.2,6,6].forEach(w=>{const c=el('col');c.style.width=w+'%';cg.append(c)});t.append(cg);
  const h=t.createTHead(),th=(tr,x,c,cs,rs_)=>{const e=el('th',x,c);if(cs)e.colSpan=cs;if(rs_)e.rowSpan=rs_;tr.append(e);return e};
  const grupo=[...CATS.map(x=>x[0]),'Outros'].filter(c=>marc.has(c)).join(', '),forn=$('forn').value;
  th(h.insertRow(),null,'tit',12).append(el('b','Estoque e pedido'+(grupo?' - '+grupo:'')+(forn?' - '+forn:'')),el('span',`Padaria: ${pd?PAD[pd]:'as duas'}`),el('span','Data: ___/___','nome'),el('span','Nome: ______________________','nome'));
@@ -304,9 +304,9 @@ function folha(){const pd=$('pad').value,box=$('folha');box.textContent='';const
  const tb=t.createTBody();[...VIS].sort((a,b)=>ordA(a.n,b.n)).forEach(p=>{const tr=tb.insertRow(),nm=el('td',p.n+' ','n'),m=minimoDe(p);
   nm.append(el('small','('+uni(unDe(p))+')'));tr.append(nm,el('td',m!=null?curto(doMinimo(p,m)[0]):'','m'));
   const u=(pd?[pd]:['C','S']).map(l=>ultimoPago(p,l)).filter(Boolean).sort((a,b)=>a.d<b.d?1:-1)[0],cu=el('td',null,'g cz');
-  if(u){const x=pagoTexto(u);cu.append(el('b',x.valor),` · ${dm(u.d)}`,el('br'),`${pct(curto(x.emb))} · ${forCurto(u.f)}`)}
+  if(u){const x=pagoTexto(u);cu.append(el('b',x.valor),x.conta?' · '+x.conta:'',el('br'),`${pct(curto(x.emb))} · ${forCurto(u.f)} · ${dm(u.d)}`)}
   const {rec,top,preco}=cotacoes7(p),cq=el('td',null,'cz');
-  if(rec.length){const x=preco(top[0]);cq.append(el('b',x.valor),' '+forCurto(top[0][1]),el('br'),pct(curto(x.emb)))}
+  if(rec.length){const x=preco(top[0]);cq.append(el('b',x.valor),x.conta?' · '+x.conta:'',el('br'),`${pct(curto(x.emb))} · ${forCurto(top[0][1])}`)}
   tr.append(cu,cq);
   sem.forEach(([,a,b],i)=>{const z=i%2?' s':'',k=contado(p,a,b,pd),e=el('td',null,'g e'+z);
    if(k){e.append(curto(k.t||!k.pend?embalado(p,k.t)[0]:k.pend).replace('cerca de ','~'),el('span',k.obs.slice(0,5),'d'))}
